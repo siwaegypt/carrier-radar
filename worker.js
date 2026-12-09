@@ -6,6 +6,7 @@
 
 import DASHBOARD from './dashboard_html.js';
 import SNAPSHOT from './data_snapshot.js';
+import GATE from './gate_html.js';
 
 const SOURCE = 'https://data.transportation.gov/api/views/az4n-8mr2.json'; // metadata: rowsUpdatedAt
 const RESOURCE = 'https://data.transportation.gov/resource/az4n-8mr2.json';
@@ -19,9 +20,25 @@ const HTML_HEADERS = { 'content-type': 'text/html; charset=utf-8', 'cache-contro
 const CACHE = new Map();
 const CACHE_MS = 60_000;
 
+// ---------- password gate ----------
+// One shared password (Worker secret PASSWORD), no accounts. A signed cookie keeps
+// a phone signed in for 30 days. Everything - page, JSON, snapshot - sits behind it.
+const SESSION_DAYS = 30;
+const COOKIE_NAME = 'cr_session';
+const MAX_TRIES = 5;
+const LOCK_MS = 10 * 60 * 1000;
+const ATTEMPTS = new Map(); // cf-connecting-ip -> { n, until }
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/__login' && request.method === 'POST') return handleLogin(request, env);
+    if (!(await isAuthed(request, env))) {
+      if (url.pathname === '/' || url.pathname === '/index.html') {
+        return new Response(renderGate(''), { status: 401, headers: HTML_HEADERS });
+      }
+      return new Response(JSON.stringify({ error: 'auth required' }), { status: 401, headers: JSON_HEADERS });
+    }
     if (url.pathname === '/api/carriers') return listCarriers(url, env);
     if (url.pathname === '/api/summary') return summary(env);
     if (url.pathname === '/api/state') return sourceState(env);
@@ -36,6 +53,87 @@ export default {
     ctx.waitUntil(pollAndPull(env));
   },
 };
+
+function renderGate(error) {
+  return GATE.replace(
+    '<!--ERROR-->',
+    error ? `<div class="err">${error}</div>` : '',
+  );
+}
+
+async function hmacHex(secret, msg) {
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let out = 0;
+  for (let i = 0; i < a.length; i++) out |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return out === 0;
+}
+
+function cookieValue(request, name) {
+  const raw = request.headers.get('cookie') || '';
+  for (const part of raw.split(';')) {
+    const i = part.indexOf('=');
+    if (i < 0) continue;
+    if (part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return null;
+}
+
+async function isAuthed(request, env) {
+  const token = cookieValue(request, COOKIE_NAME);
+  if (!token) return false;
+  const dot = token.lastIndexOf('.');
+  if (dot < 1) return false;
+  const exp = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  const ms = Number(exp);
+  if (!ms || ms < Date.now()) return false;
+  return safeEqual(sig, await hmacHex(env.PASSWORD, exp));
+}
+
+async function handleLogin(request, env) {
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+  const rec = ATTEMPTS.get(ip) || { n: 0, until: 0 };
+  const now = Date.now();
+  if (now < rec.until) {
+    const mins = Math.ceil((rec.until - now) / 60000);
+    return new Response(renderGate(`محاولات كتير غلط. جرّب تاني بعد ${mins} دقيقة.`),
+      { status: 429, headers: HTML_HEADERS });
+  }
+  let password = '';
+  try {
+    const form = await request.formData();
+    password = String(form.get('password') || '');
+  } catch (e) {
+    password = '';
+  }
+  await new Promise((r) => setTimeout(r, 400)); // slow a guessing loop a little
+  if (password && safeEqual(password, String(env.PASSWORD || ''))) {
+    ATTEMPTS.delete(ip);
+    const exp = Date.now() + SESSION_DAYS * 86400000;
+    const sig = await hmacHex(env.PASSWORD, String(exp));
+    const maxAge = SESSION_DAYS * 86400;
+    return new Response(null, {
+      status: 303,
+      headers: {
+        location: '/',
+        'set-cookie': `${COOKIE_NAME}=${exp}.${sig}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`,
+        'cache-control': 'no-store',
+      },
+    });
+  }
+  rec.n += 1;
+  if (rec.n >= MAX_TRIES) { rec.n = 0; rec.until = now + LOCK_MS; }
+  ATTEMPTS.set(ip, rec);
+  return new Response(renderGate('كلمة السر غلط. جرّب تاني.'), { status: 401, headers: HTML_HEADERS });
+}
 
 // ---------- rows: D1 first, embedded snapshot as the fallback ----------
 
