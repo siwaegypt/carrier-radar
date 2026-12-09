@@ -26,8 +26,34 @@ const CACHE_MS = 60_000;
 const SESSION_DAYS = 30;
 const COOKIE_NAME = 'cr_session';
 const MAX_TRIES = 5;
-const LOCK_MS = 10 * 60 * 1000;
-const ATTEMPTS = new Map(); // cf-connecting-ip -> { n, until }
+const LOCK_SECONDS = 600;
+
+// Attempt counts live in the colo cache, not in isolate memory: a Worker isolate is
+// short-lived and several run at once, so a Map would forget a guessing loop.
+function attemptKey(ip) {
+  return new Request('https://gate.internal/tries/' + encodeURIComponent(ip));
+}
+
+async function triesFor(ip) {
+  try {
+    const hit = await caches.default.match(attemptKey(ip));
+    return hit ? Number((await hit.text()) || 0) : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+async function bumpTries(ip, n) {
+  try {
+    await caches.default.put(attemptKey(ip), new Response(String(n), {
+      headers: { 'cache-control': `max-age=${LOCK_SECONDS}` },
+    }));
+  } catch (e) { /* cache miss is not worth failing the login over */ }
+}
+
+async function clearTries(ip) {
+  try { await caches.default.delete(attemptKey(ip)); } catch (e) { /* ignore */ }
+}
 
 export default {
   async fetch(request, env) {
@@ -100,11 +126,9 @@ async function isAuthed(request, env) {
 
 async function handleLogin(request, env) {
   const ip = request.headers.get('cf-connecting-ip') || 'unknown';
-  const rec = ATTEMPTS.get(ip) || { n: 0, until: 0 };
-  const now = Date.now();
-  if (now < rec.until) {
-    const mins = Math.ceil((rec.until - now) / 60000);
-    return new Response(renderGate(`محاولات كتير غلط. جرّب تاني بعد ${mins} دقيقة.`),
+  const tries = await triesFor(ip);
+  if (tries >= MAX_TRIES) {
+    return new Response(renderGate('محاولات كتير غلط. جرّب تاني بعد 10 دقايق.'),
       { status: 429, headers: HTML_HEADERS });
   }
   let password = '';
@@ -116,7 +140,7 @@ async function handleLogin(request, env) {
   }
   await new Promise((r) => setTimeout(r, 400)); // slow a guessing loop a little
   if (password && safeEqual(password, String(env.PASSWORD || ''))) {
-    ATTEMPTS.delete(ip);
+    await clearTries(ip);
     const exp = Date.now() + SESSION_DAYS * 86400000;
     const sig = await hmacHex(env.PASSWORD, String(exp));
     const maxAge = SESSION_DAYS * 86400;
@@ -129,9 +153,7 @@ async function handleLogin(request, env) {
       },
     });
   }
-  rec.n += 1;
-  if (rec.n >= MAX_TRIES) { rec.n = 0; rec.until = now + LOCK_MS; }
-  ATTEMPTS.set(ip, rec);
+  await bumpTries(ip, tries + 1);
   return new Response(renderGate('كلمة السر غلط. جرّب تاني.'), { status: 401, headers: HTML_HEADERS });
 }
 
