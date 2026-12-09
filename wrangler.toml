@@ -1,0 +1,16 @@
+name = "carrier-radar"
+main = "worker.js"
+compatibility_date = "2026-12-09"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "carrier_radar"
+database_id = "REPLACE_WITH_YOUR_D1_ID"
+
+# Free plan allows 5 cron triggers per account. Every 15 minutes:
+# the Worker only reads the source's last-modified and pulls the delta when it changed.
+[triggers]
+crons = ["*/15 * * * *"]
+
+[assets]
+directory = "./public"

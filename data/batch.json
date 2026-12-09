@@ -1,0 +1,3684 @@
+[
+ {
+  "dot_number": "9991804",
+  "legal_name": "A&M DIRECT DELIVERY LLC",
+  "phy_street": "61 CEDAR GROVE RD",
+  "phy_city": "RIDGEWAY",
+  "phy_state": "SC",
+  "phy_zip": "29130-7714",
+  "phone": "8033380836",
+  "email_address": "amdirectdeliveryllc@gmail.com",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "aandmdirectdelivery",
+   "aandmdirect",
+   "a-and-m-direct-delivery",
+   "aandmdirectllc",
+   "aand",
+   "mdd",
+   "amdirectdelivery",
+   "amdirect",
+   "am-direct-delivery",
+   "amdirectllc"
+  ],
+  "domains": [
+   {
+    "domain": "aandmdirectdelivery.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "aandmdirect.com",
+    "kind": "legal:core",
+    "rdap": "available"
+   },
+   {
+    "domain": "a-and-m-direct-delivery.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "aandmdirectllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "aand.com",
+    "kind": "legal:first2",
+    "rdap": "registered"
+   },
+   {
+    "domain": "mdd.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "amdirectdelivery.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "amdirect.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "am-direct-delivery.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "amdirectllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "891486",
+    "name": "DIRECT DELIVERY",
+    "city": "ST PETERSBURG",
+    "state": "FL",
+    "ratio": 0.909
+   },
+   {
+    "dot": "2214180",
+    "name": "DIRECT DELIVERY INC",
+    "city": "MATTHEWS",
+    "state": "NC",
+    "ratio": 0.909
+   },
+   {
+    "dot": "1260566",
+    "name": "DIRECT DELIVERY INC",
+    "city": "BELPRE",
+    "state": "OH",
+    "ratio": 0.909
+   },
+   {
+    "dot": "3153509",
+    "name": "DIRECT DELIVERY LLC",
+    "city": "PINEVILLE",
+    "state": "NC",
+    "ratio": 0.909
+   },
+   {
+    "dot": "1286634",
+    "name": "DIRECT DELIVERY LLC",
+    "city": "STURGEON BAY",
+    "state": "WI",
+    "ratio": 0.909
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9989920",
+  "legal_name": "HEIDE CONTRACTING INC",
+  "phy_street": "646 LAWRENCE ST NE",
+  "phy_city": "MARIETTA",
+  "phy_state": "GA",
+  "phy_zip": "30060-2108",
+  "phone": "4704695627",
+  "email_address": "ALEX@HEIDECONTRACTING.COM",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "16",
+  "total_drivers": "8",
+  "hm_ind": "N",
+  "crgo_bldgmat": "X",
+  "crgo_garbage": "X",
+  "crgo_construct": "X",
+  "email_kind": "own",
+  "email_domain": "heidecontracting.com",
+  "_cands": [
+   "heidecontracting.com",
+   "heidecontracting",
+   "heide-contracting",
+   "heidecontractingllc"
+  ],
+  "domains": [
+   {
+    "domain": "heidecontracting.com",
+    "kind": "existing:email",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "heidecontracting.com",
+    "kind": "legal:full",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "heide-contracting.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "heidecontractingllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   }
+  ],
+  "site": {
+   "domain": "heidecontracting.com",
+   "found_by": "existing:email",
+   "http": 200,
+   "final_url": "https://www.heidecontracting.com/",
+   "https": true,
+   "title": "Professional Contractors in Atlanta | Heide Contracting",
+   "title_len": 55,
+   "meta_desc": "Looking for contractor services in Atlanta? Discover exceptional remodelling and renovation services to transform your space. Get started today.",
+   "h1_count": 1,
+   "viewport": true,
+   "meta_robots": "",
+   "x_robots": "",
+   "canonical": true,
+   "jsonld": 2,
+   "wordpress": false,
+   "words": 829,
+   "robots_http": 200,
+   "robots_disallow_all": false,
+   "robots_sitemap": true,
+   "sitemap_http": 200,
+   "sitemap_urls": 122,
+   "indexability": "allowed",
+   "index_reason": "no blocking signal"
+  },
+  "near_dupes": [
+   {
+    "dot": "816370",
+    "name": "HEIDEN CONSTRUCTION INC",
+    "city": "KEARNEY",
+    "state": "NE",
+    "ratio": 0.833
+   },
+   {
+    "dot": "399420",
+    "name": "HEIDER CONSTRUCTION INC",
+    "city": "TEWKSBURY",
+    "state": "MA",
+    "ratio": 0.833
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9988935",
+  "legal_name": "LUDWIG'S HOTSHOT",
+  "phy_street": "1019 7TH AVE SW",
+  "phy_city": "INDEPENDENCE",
+  "phy_state": "IA",
+  "phy_zip": "50644-2707",
+  "phone": "3195091193",
+  "email_address": "ludwigs.hotshot@gmail.com",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "4",
+  "hm_ind": "Y",
+  "crgo_genfreight": "X",
+  "crgo_household": "X",
+  "crgo_drivetow": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "ludwigshotshot",
+   "ludwig-s-hotshot",
+   "ludwigshotshotllc",
+   "ludwigs",
+   "lsh"
+  ],
+  "domains": [
+   {
+    "domain": "ludwigshotshot.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "ludwig-s-hotshot.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "ludwigshotshotllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "ludwigs.com",
+    "kind": "legal:first2",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "lsh.com",
+    "kind": "legal:acronym",
+    "rdap": "registered"
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9988026",
+  "legal_name": "TEAM KARIM FLEET & LOGISTICS LLC",
+  "phy_street": "281 COLLEGE DR APT W",
+  "phy_city": "ABILENE",
+  "phy_state": "TX",
+  "phy_zip": "79601-3187",
+  "phone": "8329935049",
+  "email_address": "teamkarimllc@aol.com",
+  "add_date": "20261202",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "free",
+  "email_domain": "aol.com",
+  "_cands": [
+   "teamkarimfleetandlogistics",
+   "teamkarimfleetand",
+   "team-karim-fleet-and-logistics",
+   "teamkarimfleetandllc",
+   "teamkarim",
+   "tkfl",
+   "teamkarimfleetlogistics",
+   "teamkarimfleet",
+   "team-karim-fleet-logistics",
+   "teamkarimfleetllc"
+  ],
+  "domains": [
+   {
+    "domain": "teamkarimfleetandlogistics.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "teamkarimfleetand.com",
+    "kind": "legal:core",
+    "rdap": "available"
+   },
+   {
+    "domain": "team-karim-fleet-and-logistics.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "teamkarimfleetandllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "teamkarim.com",
+    "kind": "legal:first2",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "tkfl.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "teamkarimfleetlogistics.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "teamkarimfleet.com",
+    "kind": "legal:core",
+    "rdap": "available"
+   },
+   {
+    "domain": "team-karim-fleet-logistics.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "teamkarimfleetllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9981742",
+  "legal_name": "AROUND THE WORLD TRANSPORTS LLC",
+  "phy_street": "1218 W ERIE AVE",
+  "phy_city": "PHILADELPHIA",
+  "phy_state": "PA",
+  "phy_zip": "19140-4220",
+  "phone": "4452864761",
+  "cell_phone": "4452864761",
+  "email_address": "aroundtheworldtransports1@gmail.com",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "4",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "aroundworldtransports",
+   "aroundworld",
+   "around-world-transports",
+   "aroundworldllc",
+   "awt"
+  ],
+  "domains": [
+   {
+    "domain": "aroundworldtransports.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "aroundworld.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "around-world-transports.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "aroundworldllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "awt.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "3753499",
+    "name": "AROUND THE WORLD TRANSPORT INC",
+    "city": "DALLAS",
+    "state": "GA",
+    "ratio": 0.978
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9977065",
+  "legal_name": "ELITE TRANSPORT AND LOGISTICS LLC",
+  "phy_street": "2741 ADAMS ST",
+  "phy_city": "INDIANAPOLIS",
+  "phy_state": "IN",
+  "phy_zip": "46218-2908",
+  "phone": "4632820089",
+  "email_address": "etlogistics1@outlook.com",
+  "add_date": "20261202",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "2",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "free",
+  "email_domain": "outlook.com",
+  "_cands": [
+   "elitetransportandlogistics",
+   "eliteand",
+   "elite-transport-and-logistics",
+   "eliteandllc",
+   "elitetransport",
+   "etl"
+  ],
+  "domains": [
+   {
+    "domain": "elitetransportandlogistics.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "eliteand.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "elite-transport-and-logistics.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "eliteandllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "elitetransport.com",
+    "kind": "legal:first2",
+    "rdap": "registered"
+   },
+   {
+    "domain": "etl.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9976013",
+  "legal_name": "HAJ TRUCKING LLC",
+  "phy_street": "9453 CHERRY TREE DR APT 102",
+  "phy_city": "STRONGSVILLE",
+  "phy_state": "OH",
+  "phy_zip": "44136-2762",
+  "phone": "2167039023",
+  "email_address": "accounting@hajtruckingllc.com",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "own",
+  "email_domain": "hajtruckingllc.com",
+  "_cands": [
+   "hajtruckingllc.com",
+   "hajtrucking",
+   "haj",
+   "haj-trucking",
+   "hajllc",
+   "hajtruckingllc"
+  ],
+  "domains": [
+   {
+    "domain": "hajtruckingllc.com",
+    "kind": "existing:email",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "hajtrucking.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "haj.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "haj-trucking.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "hajllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "hajtruckingllc.com",
+    "kind": "existing:dehyphen",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9974201",
+  "legal_name": "OPERATIONAL WASTE TRANSPORT, LLC.",
+  "phy_street": "86198 TRANQUIL CT",
+  "phy_city": "YULEE",
+  "phy_state": "FL",
+  "phy_zip": "32097-3999",
+  "phone": "5618461453",
+  "email_address": "ANDREW@OPERATIONALWASTE.COM",
+  "add_date": "20261207",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "2",
+  "hm_ind": "N",
+  "crgo_garbage": "X",
+  "email_kind": "own",
+  "email_domain": "operationalwaste.com",
+  "_cands": [
+   "operationalwaste.com",
+   "operationalwastetransport",
+   "operationalwaste",
+   "operational-waste-transport",
+   "operationalwastellc",
+   "owt"
+  ],
+  "domains": [
+   {
+    "domain": "operationalwaste.com",
+    "kind": "existing:email",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "operationalwastetransport.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "operationalwaste.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "operational-waste-transport.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "operationalwastellc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "owt.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": {
+   "domain": "operationalwaste.com",
+   "found_by": "existing:email",
+   "http": 200,
+   "final_url": "https://operationalwaste.com",
+   "https": true,
+   "title": "OWT | Operational Waste Transport \u2014 Jacksonville, FL",
+   "title_len": 52,
+   "meta_desc": "OWT (Operational Waste Transport) collects unregulated operational waste from cruise ships in Jacksonville, Brunswick, Port Canaveral, Savannah, and Charleston on turnaround day, priced by the pound, hauls it to licensed facilities, and gives you a receipt for the Garbage Record Book.",
+   "h1_count": 1,
+   "viewport": true,
+   "meta_robots": "",
+   "x_robots": "",
+   "canonical": true,
+   "jsonld": 1,
+   "wordpress": false,
+   "words": 858,
+   "robots_http": 200,
+   "robots_disallow_all": false,
+   "robots_sitemap": true,
+   "sitemap_http": 200,
+   "sitemap_urls": 4,
+   "indexability": "allowed",
+   "index_reason": "no blocking signal"
+  },
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "4328370",
+    "name": "OPERATION TRANSPORT LLC",
+    "city": "LANCASTER",
+    "state": "CA",
+    "ratio": 0.826
+   }
+  ],
+  "gleif": {
+   "lei": "969500IMTR8N5H3JQL16",
+   "name": "LLC",
+   "country": "FR",
+   "city": "AGDE",
+   "status": "ISSUED"
+  },
+  "osm": null
+ },
+ {
+  "dot_number": "9970734",
+  "legal_name": "NEVER 2 L8 LOGISTICS LLC",
+  "phy_street": "2800 NE GREEN OAKS BLVD APT 3306",
+  "phy_city": "GRAND PRAIRIE",
+  "phy_state": "TX",
+  "phy_zip": "75050-7911",
+  "phone": "7262339382",
+  "email_address": "URRIETAJAVI24@GMAIL.COM",
+  "add_date": "20261205",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "crgo_metalsheet": "X",
+  "crgo_garbage": "X",
+  "crgo_beverages": "X",
+  "crgo_paperprod": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "never2l8logistics",
+   "never2l8",
+   "never-2-l8-logistics",
+   "never2l8llc",
+   "never2",
+   "n2ll"
+  ],
+  "domains": [
+   {
+    "domain": "never2l8logistics.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "never2l8.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "never-2-l8-logistics.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "never2l8llc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "never2.com",
+    "kind": "legal:first2",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "n2ll.com",
+    "kind": "legal:acronym",
+    "rdap": "registered"
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "3990297",
+    "name": "NEVER 2 FAR LOGISTICS LLC",
+    "city": "WINTER HAVEN",
+    "state": "FL",
+    "ratio": 0.878
+   },
+   {
+    "dot": "3657681",
+    "name": "NEVER 2 FARR LOGISTICS LLC",
+    "city": "LANGHORNE",
+    "state": "PA",
+    "ratio": 0.857
+   },
+   {
+    "dot": "4337751",
+    "name": "NEVER FOLD LOGISTICS",
+    "city": "CARTERET",
+    "state": "NJ",
+    "ratio": 0.85
+   },
+   {
+    "dot": "4340600",
+    "name": "NEVER FOLD LOGISTICS INC",
+    "city": "CARTERET",
+    "state": "NJ",
+    "ratio": 0.85
+   },
+   {
+    "dot": "3995370",
+    "name": "NEVER IDLE LOGISTICS INC",
+    "city": "WINNETKA",
+    "state": "CA",
+    "ratio": 0.85
+   },
+   {
+    "dot": "7170462",
+    "name": "NEVER LATE LOGISTICS LLC",
+    "city": "PHILADELPHIA",
+    "state": "PA",
+    "ratio": 0.85
+   },
+   {
+    "dot": "3857338",
+    "name": "NEVER LATE LOGISTICS LLC",
+    "city": "BARSTOW",
+    "state": "CA",
+    "ratio": 0.85
+   },
+   {
+    "dot": "3009935",
+    "name": "NEVER LOST LOGISTICS LLC",
+    "city": "MAYER",
+    "state": "AZ",
+    "ratio": 0.85
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9968366",
+  "legal_name": "BIG BELLY AND SON TRUCKING LLC",
+  "phy_street": "111 HENDRICKS ST",
+  "phy_city": "CERULEAN",
+  "phy_state": "KY",
+  "phy_zip": "42215-7533",
+  "phone": "2708812865",
+  "email_address": "stevenhoward138@gmail.com",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "5",
+  "total_drivers": "4",
+  "hm_ind": "N",
+  "crgo_metalsheet": "X",
+  "crgo_logpole": "X",
+  "crgo_cargoothr": "X",
+  "crgo_cargoothr_desc": "General freight",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "bigbellyandsontrucking",
+   "bigbellyandson",
+   "big-belly-and-son-trucking",
+   "bigbellyandsonllc",
+   "bigbelly",
+   "bbst"
+  ],
+  "domains": [
+   {
+    "domain": "bigbellyandsontrucking.com",
+    "kind": "legal:full",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "bigbellyandson.com",
+    "kind": "legal:core",
+    "rdap": "available"
+   },
+   {
+    "domain": "big-belly-and-son-trucking.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "bigbellyandsonllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "bigbelly.com",
+    "kind": "legal:first2",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "bbst.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9965524",
+  "legal_name": "DAVIS CAROLINA HAULING, LLC",
+  "phy_street": "80 LANDOVER",
+  "phy_city": "ROANOKE RAPIDS",
+  "phy_state": "NC",
+  "phy_zip": "27870-9097",
+  "phone": "2525784268",
+  "cell_phone": "2525784268",
+  "email_address": "DAVISCAROLINAHAULINGLLC@GMAIL.COM",
+  "add_date": "20261205",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "2",
+  "total_drivers": "2",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "daviscarolinahauling",
+   "daviscarolina",
+   "davis-carolina-hauling",
+   "daviscarolinallc",
+   "dch"
+  ],
+  "domains": [
+   {
+    "domain": "daviscarolinahauling.com",
+    "kind": "legal:full",
+    "rdap": "registered"
+   },
+   {
+    "domain": "daviscarolina.com",
+    "kind": "legal:core",
+    "rdap": "available"
+   },
+   {
+    "domain": "davis-carolina-hauling.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "daviscarolinallc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "dch.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": {
+   "lei": "969500IMTR8N5H3JQL16",
+   "name": "LLC",
+   "country": "FR",
+   "city": "AGDE",
+   "status": "ISSUED"
+  },
+  "osm": null
+ },
+ {
+  "dot_number": "9962153",
+  "legal_name": "JWL RANCH LLC",
+  "phy_street": "1477 W 200 S",
+  "phy_city": "OGDEN",
+  "phy_state": "UT",
+  "phy_zip": "84404-4705",
+  "phone": "8014521078",
+  "email_address": "ABSOLUTEUNDERGROUND3@GMAIL.COM",
+  "add_date": "20261207",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "2",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_grainfeed": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "jwlranch",
+   "jwl-ranch",
+   "jwlranchllc"
+  ],
+  "domains": [
+   {
+    "domain": "jwlranch.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "jwl-ranch.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "jwlranchllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9961959",
+  "legal_name": "MORALES TRUCK LLC",
+  "phy_street": "12195 RODDY RD TRLR 40",
+  "phy_city": "GONZALES",
+  "phy_state": "LA",
+  "phy_zip": "70737-1841",
+  "phone": "2255126761",
+  "cell_phone": "2255126761",
+  "email_address": "CESARM15913@GMAIL.COM",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "crgo_bldgmat": "X",
+  "crgo_construct": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "moralestruck",
+   "morales-truck",
+   "moralestruckllc"
+  ],
+  "domains": [
+   {
+    "domain": "moralestruck.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "morales-truck.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "moralestruckllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "4566020",
+    "name": "MORALES C TRUCKING LLC",
+    "city": "JACKSON",
+    "state": "WY",
+    "ratio": 0.897
+   },
+   {
+    "dot": "4315586",
+    "name": "MORALES TRUCKING",
+    "city": "SAN ANTONIO",
+    "state": "TX",
+    "ratio": 0.897
+   },
+   {
+    "dot": "2746695",
+    "name": "MORALES TRUCKING",
+    "city": "SANJOSE",
+    "state": "CA",
+    "ratio": 0.897
+   },
+   {
+    "dot": "1703074",
+    "name": "MORALES TRUCKING",
+    "city": "TUCSON",
+    "state": "AZ",
+    "ratio": 0.897
+   },
+   {
+    "dot": "1387762",
+    "name": "MORALES TRUCKING",
+    "city": "JOHNSTOWN",
+    "state": "CO",
+    "ratio": 0.897
+   },
+   {
+    "dot": "1869259",
+    "name": "MORALES TRUCKING",
+    "city": "WIMAUMA",
+    "state": "FL",
+    "ratio": 0.897
+   },
+   {
+    "dot": "2377273",
+    "name": "MORALES TRUCKING INC",
+    "city": "ELGIN",
+    "state": "IL",
+    "ratio": 0.897
+   },
+   {
+    "dot": "1454386",
+    "name": "MORALES TRUCKING LLC",
+    "city": "VALLEY STREAM",
+    "state": "NY",
+    "ratio": 0.897
+   },
+   {
+    "dot": "1754719",
+    "name": "MORALES TRUCKING LLC",
+    "city": "PORT SAINT LUCIE",
+    "state": "FL",
+    "ratio": 0.897
+   },
+   {
+    "dot": "3961795",
+    "name": "MORALES TRUCKING LLC",
+    "city": "HARVARD",
+    "state": "NE",
+    "ratio": 0.897
+   },
+   {
+    "dot": "4275008",
+    "name": "MORALES TRUCKING LLC",
+    "city": "WALLA WALLA",
+    "state": "WA",
+    "ratio": 0.897
+   },
+   {
+    "dot": "2857169",
+    "name": "MORALES TRUCKING LLC",
+    "city": "BYERS",
+    "state": "CO",
+    "ratio": 0.897
+   },
+   {
+    "dot": "3401503",
+    "name": "MORALES TRUCKING LLC",
+    "city": "BETHANY",
+    "state": "OK",
+    "ratio": 0.897
+   },
+   {
+    "dot": "2284245",
+    "name": "MORALES TRUCKING LLC",
+    "city": "EAGLE PASS",
+    "state": "TX",
+    "ratio": 0.897
+   },
+   {
+    "dot": "4181689",
+    "name": "MORALES TRUCKING LLC",
+    "city": "SAVANNAH",
+    "state": "GA",
+    "ratio": 0.897
+   },
+   {
+    "dot": "1911956",
+    "name": "MORALES TRUCKING LLC",
+    "city": "AVON",
+    "state": "CO",
+    "ratio": 0.897
+   },
+   {
+    "dot": "4272035",
+    "name": "MORALES AA TUCK LLC",
+    "city": "PFLUGERVILLE",
+    "state": "TX",
+    "ratio": 0.857
+   },
+   {
+    "dot": "1873413",
+    "name": "MORALES G TRUCKING LLC",
+    "city": "SOUTHWEST RANCHES",
+    "state": "FL",
+    "ratio": 0.839
+   },
+   {
+    "dot": "3336278",
+    "name": "MORALES M TRUCKING LLC",
+    "city": "LAS VEGAS",
+    "state": "NV",
+    "ratio": 0.839
+   },
+   {
+    "dot": "8820060",
+    "name": "MORALES P TRUCKING LLC",
+    "city": "HOMESTEAD",
+    "state": "FL",
+    "ratio": 0.839
+   },
+   {
+    "dot": "4442810",
+    "name": "MORALES R TRUCKING LLC",
+    "city": "LAMONT",
+    "state": "CA",
+    "ratio": 0.839
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9956276",
+  "legal_name": "SEECHARAN ENTERPRISES INC",
+  "dba_name": "FUNBUS, FITNESS FUN ON WHEELS",
+  "phy_street": "1206 BERWICK MANOR CT",
+  "phy_city": "SPRING",
+  "phy_state": "TX",
+  "phy_zip": "77379-3046",
+  "phone": "6313755475",
+  "cell_phone": "6313755475",
+  "email_address": "northhouston@funbuses.com",
+  "add_date": "20261202",
+  "mcs150_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "3",
+  "total_drivers": "2",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "crgo_cargoothr": "X",
+  "crgo_cargoothr_desc": "Mobile children's fitness and recreational equipment",
+  "email_kind": "own",
+  "email_domain": "funbuses.com",
+  "_cands": [
+   "funbuses.com",
+   "seecharanenterprises",
+   "seecharan",
+   "seecharan-enterprises",
+   "seecharanllc",
+   "funbusfitnessfunonwheels",
+   "funbus-fitness-fun-on-wheels",
+   "funbusfitnessfunonwheelsllc",
+   "funbusfitness",
+   "fffow"
+  ],
+  "domains": [
+   {
+    "domain": "funbuses.com",
+    "kind": "existing:email",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "seecharanenterprises.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "seecharan.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "seecharan-enterprises.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "seecharanllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "funbusfitnessfunonwheels.com",
+    "kind": "dba:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "funbus-fitness-fun-on-wheels.com",
+    "kind": "dba:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "funbusfitnessfunonwheelsllc.com",
+    "kind": "dba:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "funbusfitness.com",
+    "kind": "dba:first2",
+    "rdap": "available"
+   },
+   {
+    "domain": "fffow.com",
+    "kind": "dba:acronym",
+    "rdap": "available"
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9954682",
+  "legal_name": "ON TIME FREIGHT BROKERS INC.",
+  "phy_street": "5808 SKIPPING STONE DR",
+  "phy_city": "INDIANAPOLIS",
+  "phy_state": "IN",
+  "phy_zip": "46237-5058",
+  "phone": "4169885048",
+  "cell_phone": "4169885048",
+  "email_address": "ksidhu0308@gmaill.com",
+  "add_date": "20261202",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "0",
+  "hm_ind": "N",
+  "email_kind": "free",
+  "email_domain": "gmaill.com",
+  "_cands": [
+   "ontimefreightbrokers",
+   "ontimebrokers",
+   "on-time-freight-brokers",
+   "ontimebrokersllc",
+   "ontime",
+   "otfb"
+  ],
+  "domains": [
+   {
+    "domain": "ontimefreightbrokers.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "ontimebrokers.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "on-time-freight-brokers.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "ontimebrokersllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "ontime.com",
+    "kind": "legal:first2",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "otfb.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": {
+   "domain": "ontimebrokers.com",
+   "found_by": "legal:core",
+   "http": 200,
+   "final_url": "https://www.ontimebrokers.com/",
+   "https": true,
+   "title": "On Time Brokers | Southern California Construction Hauling & Dump Site Services - Contact Us",
+   "title_len": 92,
+   "meta_desc": "Reliable construction hauling and dumpsite management services across Southern California. We handle all materials with safety, compliance, and 24/7 support.",
+   "h1_count": 0,
+   "viewport": true,
+   "meta_robots": "",
+   "x_robots": "",
+   "canonical": true,
+   "jsonld": 1,
+   "wordpress": false,
+   "words": 409,
+   "robots_http": 200,
+   "robots_disallow_all": false,
+   "robots_sitemap": true,
+   "sitemap_http": 200,
+   "sitemap_urls": 9,
+   "indexability": "allowed",
+   "index_reason": "no blocking signal"
+  },
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "3113422",
+    "name": "TIMELINE FREIGHT BROKERS LLC",
+    "city": "LAKE STATION",
+    "state": "IN",
+    "ratio": 0.851
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9948311",
+  "legal_name": "E CREWS TRUCKING LLC",
+  "phy_street": "7272 HENRY CLAY BLVD APT 205",
+  "phy_city": "LIVERPOOL",
+  "phy_state": "NY",
+  "phy_zip": "13088-3583",
+  "phone": "3159351830",
+  "cell_phone": "3159351830",
+  "email_address": "ERICCREWS1227@GMAIL.COM",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "ecrewstrucking",
+   "ecrews",
+   "e-crews-trucking",
+   "ecrewsllc",
+   "ect"
+  ],
+  "domains": [
+   {
+    "domain": "ecrewstrucking.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "ecrews.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "e-crews-trucking.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "ecrewsllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "ect.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": {
+   "domain": "ecrews.com",
+   "found_by": "legal:core",
+   "http": 200,
+   "final_url": "https://ecrews.com",
+   "https": true,
+   "title": "ecrews.com - Premium Domain For Sale - Premium Domain",
+   "title_len": 53,
+   "meta_desc": "ecrews.com - Brandability Score: 92/100. A workforce management platform for organizing, scheduling, and paying crews in construction or field services.",
+   "h1_count": 1,
+   "viewport": true,
+   "meta_robots": "index, follow",
+   "x_robots": "",
+   "canonical": false,
+   "jsonld": 0,
+   "wordpress": false,
+   "words": 3625,
+   "robots_http": 200,
+   "robots_disallow_all": false,
+   "robots_sitemap": true,
+   "sitemap_http": 200,
+   "sitemap_urls": 1,
+   "indexability": "allowed",
+   "index_reason": "no blocking signal"
+  },
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "2912042",
+    "name": "CREWS TRUCKING",
+    "city": "BROXTON",
+    "state": "GA",
+    "ratio": 0.933
+   },
+   {
+    "dot": "900841",
+    "name": "CREWS TRUCKING INC",
+    "city": "LURAY",
+    "state": "SC",
+    "ratio": 0.933
+   },
+   {
+    "dot": "5280148",
+    "name": "CREWS TRUCKING, LLC",
+    "city": "HEFLIN",
+    "state": "AL",
+    "ratio": 0.933
+   },
+   {
+    "dot": "4029073",
+    "name": "CREWSE TRUCKING LLC",
+    "city": "SAN TAN VLY",
+    "state": "AZ",
+    "ratio": 0.903
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9947927",
+  "legal_name": "PRO-DRAIN LLC",
+  "phy_street": "923 BARNUM ST SW STE 1",
+  "phy_city": "WYOMING",
+  "phy_state": "MI",
+  "phy_zip": "49509",
+  "phone": "0000000000",
+  "email_address": "PROFESSIONAL.DRAIN@GMAIL.COM",
+  "add_date": "20261207",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "crgo_bldgmat": "X",
+  "crgo_construct": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "prodrain",
+   "pro-drain",
+   "prodrainllc"
+  ],
+  "domains": [
+   {
+    "domain": "prodrain.com",
+    "kind": "legal:full",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "pro-drain.com",
+    "kind": "legal:hyphen",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "prodrainllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9946891",
+  "legal_name": "YMQ TRANSPORT LLC",
+  "phy_street": "7558 INDIANA ST",
+  "phy_city": "DEARBORN",
+  "phy_state": "MI",
+  "phy_zip": "48126-1677",
+  "phone": "3134136989",
+  "email_address": "ymqtransportllc@gmail.com",
+  "add_date": "20261205",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "ymqtransport",
+   "ymq",
+   "ymq-transport",
+   "ymqllc"
+  ],
+  "domains": [
+   {
+    "domain": "ymqtransport.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "ymq.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "ymq-transport.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "ymqllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9944778",
+  "legal_name": "DOUBLE JS AUTO TRANSPORTATION LLC",
+  "phy_street": "14330 WESTWARD DR",
+  "phy_city": "FONTANA",
+  "phy_state": "CA",
+  "phy_zip": "92337-2756",
+  "phone": "9092227183",
+  "email_address": "JOSEPH_R57@YAHOO.COM",
+  "add_date": "20261204",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "Y",
+  "crgo_genfreight": "X",
+  "crgo_motoveh": "X",
+  "email_kind": "free",
+  "email_domain": "yahoo.com",
+  "_cands": [
+   "doublejsautotransportation",
+   "doublejsauto",
+   "double-js-auto-transportation",
+   "doublejsautollc",
+   "doublejs",
+   "djat"
+  ],
+  "domains": [
+   {
+    "domain": "doublejsautotransportation.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "doublejsauto.com",
+    "kind": "legal:core",
+    "rdap": "available"
+   },
+   {
+    "domain": "double-js-auto-transportation.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "doublejsautollc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "doublejs.com",
+    "kind": "legal:first2",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "djat.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "3197279",
+    "name": "DOUBLE A & A TRANSPORTATION LLC",
+    "city": "DAYTON",
+    "state": "OH",
+    "ratio": 0.889
+   },
+   {
+    "dot": "3935802",
+    "name": "DOUBLE A TRANSPORTATION INC",
+    "city": "APPLE VALLEY",
+    "state": "CA",
+    "ratio": 0.885
+   },
+   {
+    "dot": "3551409",
+    "name": "DOUBLE A TRANSPORTATION LLC",
+    "city": "SHREVEPORT",
+    "state": "LA",
+    "ratio": 0.885
+   },
+   {
+    "dot": "4135104",
+    "name": "DOUBLE A TRANSPORTATION LLC",
+    "city": "OCONOMOWOC",
+    "state": "WI",
+    "ratio": 0.885
+   },
+   {
+    "dot": "3975377",
+    "name": "DOUBLE A TRANSPORTATION LLC",
+    "city": "BERNARDSVILLE",
+    "state": "NJ",
+    "ratio": 0.885
+   },
+   {
+    "dot": "2556028",
+    "name": "DOUBLE A TRANSPORTATION LLC",
+    "city": "COLUMBUS",
+    "state": "OH",
+    "ratio": 0.885
+   },
+   {
+    "dot": "3417034",
+    "name": "DOUBLE ACTION TRANSPORTATION LLC",
+    "city": "SALT LAKE CTY",
+    "state": "UT",
+    "ratio": 0.877
+   },
+   {
+    "dot": "1659040",
+    "name": "DOUBLE AA TRANSPORTATION CORP",
+    "city": "SO SAN FRANCISCO",
+    "state": "CA",
+    "ratio": 0.868
+   },
+   {
+    "dot": "2372002",
+    "name": "DOUBLE AA TRANSPORTATION INC",
+    "city": "MOUNT DORA",
+    "state": "FL",
+    "ratio": 0.868
+   },
+   {
+    "dot": "4487142",
+    "name": "DOUBLE A & E TRANSPORTATION LLC",
+    "city": "LAKE FOREST PARK",
+    "state": "WA",
+    "ratio": 0.852
+   },
+   {
+    "dot": "3386054",
+    "name": "DOUBLE A'S TRANSPORTATION LLC",
+    "city": "CALDWELL",
+    "state": "ID",
+    "ratio": 0.852
+   },
+   {
+    "dot": "3502625",
+    "name": "DOUBLE ACE TRANSPORTATION LLC",
+    "city": "MESA",
+    "state": "AZ",
+    "ratio": 0.852
+   },
+   {
+    "dot": "602217",
+    "name": "DOUBLE 3 TRANSPORTATION INC",
+    "city": "FORT ATKINSON",
+    "state": "WI",
+    "ratio": 0.846
+   },
+   {
+    "dot": "2914623",
+    "name": "DOUBLE B AUTO TRANSPORT",
+    "city": "MISSOURI CITY",
+    "state": "TX",
+    "ratio": 0.846
+   },
+   {
+    "dot": "4452308",
+    "name": "DOUBLE B TRANSPORTATION INC",
+    "city": "FREMONT",
+    "state": "CA",
+    "ratio": 0.846
+   },
+   {
+    "dot": "4375073",
+    "name": "DOUBLE B TRANSPORTATION LLC",
+    "city": "YUKON",
+    "state": "OK",
+    "ratio": 0.846
+   },
+   {
+    "dot": "8303705",
+    "name": "DOUBLE B TRANSPORTATION LLC",
+    "city": "CASA GRANDE",
+    "state": "AZ",
+    "ratio": 0.846
+   },
+   {
+    "dot": "4205611",
+    "name": "DOUBLE B TRANSPORTATION LLC",
+    "city": "SAN ANGELO",
+    "state": "TX",
+    "ratio": 0.846
+   },
+   {
+    "dot": "3412681",
+    "name": "DOUBLE 13 TRANSPORTATION LLC",
+    "city": "LAKE HAVASU CITY",
+    "state": "AZ",
+    "ratio": 0.83
+   },
+   {
+    "dot": "2359021",
+    "name": "DOUBLE BB TRANSPORTATION INC",
+    "city": "BLUEBELL",
+    "state": "UT",
+    "ratio": 0.83
+   },
+   {
+    "dot": "3634848",
+    "name": "DOUBLE BB TRANSPORTATION LLC",
+    "city": "BELL",
+    "state": "CA",
+    "ratio": 0.83
+   },
+   {
+    "dot": "3649204",
+    "name": "DOUBLE BLACK TRANSPORTATION LLC",
+    "city": "CHARLESTON",
+    "state": "SC",
+    "ratio": 0.821
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9943610",
+  "legal_name": "PLT LLC",
+  "phy_street": "18209 E MAINSTREET APT 10308",
+  "phy_city": "PARKER",
+  "phy_state": "CO",
+  "phy_zip": "80134-4798",
+  "phone": "7206620910",
+  "email_address": "shane.pebley13@yahoo.com",
+  "add_date": "20261202",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_cargoothr": "X",
+  "crgo_cargoothr_desc": "Aggregates",
+  "email_kind": "free",
+  "email_domain": "yahoo.com",
+  "_cands": [
+   "plt",
+   "pltllc"
+  ],
+  "domains": [
+   {
+    "domain": "plt.com",
+    "kind": "legal:full",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "pltllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": {
+   "lei": "254900C4XKNCZCPOIE54",
+   "name": "465 PLT, LLC",
+   "country": "US",
+   "city": "Westwood",
+   "status": "ISSUED"
+  },
+  "osm": null
+ },
+ {
+  "dot_number": "9941078",
+  "legal_name": "MEALS FROM THE HEARTLAND, INC",
+  "phy_street": "357 LINCOLN ST",
+  "phy_city": "WEST DES MOINES",
+  "phy_state": "IA",
+  "phy_zip": "50265-4711",
+  "phone": "0000000000",
+  "email_address": "accounting@mealsfromtheheartland.org",
+  "add_date": "20261202",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "2",
+  "total_drivers": "5",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "crgo_cargoothr": "X",
+  "crgo_cargoothr_desc": "Dry Foods",
+  "email_kind": "own",
+  "email_domain": "mealsfromtheheartland.org",
+  "_cands": [
+   "mealsfromtheheartland.org",
+   "mealsfromheartland",
+   "meals-from-heartland",
+   "mealsfromheartlandllc",
+   "mealsfrom",
+   "mfh",
+   "mealsfromtheheartland"
+  ],
+  "domains": [
+   {
+    "domain": "mealsfromtheheartland.org",
+    "kind": "existing:email",
+    "rdap": "registered",
+    "verified": true,
+    "score": 3,
+    "phone_match": false,
+    "city_match": true
+   },
+   {
+    "domain": "mealsfromheartland.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "meals-from-heartland.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "mealsfromheartlandllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "mealsfrom.com",
+    "kind": "legal:first2",
+    "rdap": "registered"
+   },
+   {
+    "domain": "mfh.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "mealsfromtheheartland.com",
+    "kind": "existing:dehyphen",
+    "rdap": "registered",
+    "verified": true,
+    "score": 3,
+    "phone_match": false,
+    "city_match": true
+   }
+  ],
+  "site": {
+   "domain": "mealsfromtheheartland.org",
+   "found_by": "existing:email",
+   "http": 200,
+   "final_url": "https://mealsfromtheheartland.org",
+   "https": true,
+   "title": "Meals from the Heartland | Feed Children. Inspire Hope.",
+   "title_len": 55,
+   "meta_desc": "Join Meals from the Heartland in feeding children in Iowa, across the U.S., and around the world. Volunteer, give, and make a real impact.",
+   "h1_count": 1,
+   "viewport": true,
+   "meta_robots": "noodp",
+   "x_robots": "",
+   "canonical": true,
+   "jsonld": 1,
+   "wordpress": false,
+   "words": 923,
+   "robots_http": 200,
+   "robots_disallow_all": false,
+   "robots_sitemap": true,
+   "sitemap_http": 200,
+   "sitemap_urls": 44,
+   "indexability": "allowed",
+   "index_reason": "no blocking signal"
+  },
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": {
+   "lei": "549300I1AHR8KMMFIS52",
+   "name": "INC Group Inc.",
+   "country": "CA",
+   "city": "Toronto",
+   "status": "LAPSED"
+  },
+  "osm": null
+ },
+ {
+  "dot_number": "9935043",
+  "legal_name": "JAGS TRANSPORT SERVICES LLC",
+  "phy_street": "14230 GIL REYES DR",
+  "phy_city": "EL PASO",
+  "phy_state": "TX",
+  "phy_zip": "79938-2710",
+  "phone": "4322481650",
+  "email_address": "jagstransport78@outlook.com",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "2",
+  "total_drivers": "4",
+  "hm_ind": "N",
+  "crgo_bldgmat": "X",
+  "crgo_construct": "X",
+  "crgo_cargoothr": "X",
+  "crgo_cargoothr_desc": "Material, such as sand, rock, concrete,.",
+  "email_kind": "free",
+  "email_domain": "outlook.com",
+  "_cands": [
+   "jagstransportservices",
+   "jags",
+   "jags-transport-services",
+   "jagsllc",
+   "jagstransport",
+   "jts"
+  ],
+  "domains": [
+   {
+    "domain": "jagstransportservices.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "jags.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "jags-transport-services.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "jagsllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "jagstransport.com",
+    "kind": "legal:first2",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "jts.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "3611502",
+    "name": "JAGS TRANSPORTATION SERVICES LLC",
+    "city": "MORIARTY",
+    "state": "NM",
+    "ratio": 0.902
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9933904",
+  "legal_name": "CRUZ RV SALESLLC",
+  "phy_street": "12227 COUNTY LINE RD",
+  "phy_city": "ELGIN",
+  "phy_state": "TX",
+  "phy_zip": "78621-4117",
+  "phone": "5127606880",
+  "cell_phone": "7372338328",
+  "email_address": "CRUZRVSALES@GMAIL.COM",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "2",
+  "total_drivers": "2",
+  "hm_ind": "N",
+  "crgo_drivetow": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "cruzrvsalesllc",
+   "cruz-rv-salesllc",
+   "cruzrvsalesllcllc",
+   "cruzrv",
+   "crs"
+  ],
+  "domains": [
+   {
+    "domain": "cruzrvsalesllc.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "cruz-rv-salesllc.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "cruzrvsalesllcllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "cruzrv.com",
+    "kind": "legal:first2",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "crs.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9932582",
+  "legal_name": "PFG TRANSPORT LLC",
+  "phy_street": "4815 S SHERIDAN RD STE 103",
+  "phy_city": "TULSA",
+  "phy_state": "OK",
+  "phy_zip": "74145-5715",
+  "phone": "4059629394",
+  "email_address": "YUBA@PFGSTORES.COM",
+  "add_date": "20261207",
+  "mcs150_date": "20261207",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "9",
+  "total_drivers": "4",
+  "hm_ind": "N",
+  "crgo_liqgas": "X",
+  "email_kind": "own",
+  "email_domain": "pfgstores.com",
+  "_cands": [
+   "pfgstores.com",
+   "pfgtransport",
+   "pfg",
+   "pfg-transport",
+   "pfgllc",
+   "pfgstores"
+  ],
+  "domains": [
+   {
+    "domain": "pfgstores.com",
+    "kind": "existing:email",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "pfgtransport.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "pfg.com",
+    "kind": "legal:core",
+    "rdap": "registered"
+   },
+   {
+    "domain": "pfg-transport.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "pfgllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "pfgstores.com",
+    "kind": "existing:dehyphen",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9931803",
+  "legal_name": "THE MONTGOMERY GROUP MANAGEMENT COMPANY",
+  "phy_street": "4905 PARKSIDE AVE N",
+  "phy_city": "PHILADELPHIA",
+  "phy_state": "PA",
+  "phy_zip": "19131-2609",
+  "phone": "2679703330",
+  "cell_phone": "2679703330",
+  "email_address": "THEMONTGOMERYMANAGEMENTGROUP@GMAIL.COM",
+  "add_date": "20261202",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "3",
+  "total_drivers": "4",
+  "hm_ind": "N",
+  "crgo_garbage": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "montgomerygroupmanagement",
+   "montgomerymanagement",
+   "montgomery-group-management",
+   "montgomerymanagementllc",
+   "montgomerygroup",
+   "mgm"
+  ],
+  "domains": [
+   {
+    "domain": "montgomerygroupmanagement.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "montgomerymanagement.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "montgomery-group-management.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "montgomerymanagementllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "montgomerygroup.com",
+    "kind": "legal:first2",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "mgm.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": {
+   "domain": "montgomerygroup.com",
+   "found_by": "legal:first2",
+   "http": 200,
+   "final_url": "https://www.montgomerygroup.com/",
+   "https": true,
+   "title": "Montgomery Group - Welcome",
+   "title_len": 26,
+   "meta_desc": "We are Montgomery Group. The UK\u2019s longest running independent events organiser.",
+   "h1_count": 1,
+   "viewport": true,
+   "meta_robots": "index, follow",
+   "x_robots": "",
+   "canonical": true,
+   "jsonld": 1,
+   "wordpress": true,
+   "words": 406,
+   "robots_http": 200,
+   "robots_disallow_all": false,
+   "robots_sitemap": true,
+   "sitemap_http": 200,
+   "sitemap_urls": 8,
+   "indexability": "allowed",
+   "index_reason": "no blocking signal"
+  },
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "1743290",
+    "name": "MONTGOMERY MANAGEMENT LLC",
+    "city": "PHOENIX",
+    "state": "AZ",
+    "ratio": 0.875
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9931433",
+  "legal_name": "CROSS THE LINE TRUCKING LLC",
+  "phy_street": "251 OAKRIDGE LN",
+  "phy_city": "LONGVIEW",
+  "phy_state": "TX",
+  "phy_zip": "75605-5955",
+  "phone": "4305886855",
+  "cell_phone": "9033319900",
+  "email_address": "CROSSTHELINETRUCKING@YAHOO.COM",
+  "add_date": "20261205",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "4",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "free",
+  "email_domain": "yahoo.com",
+  "_cands": [
+   "crosslinetrucking",
+   "crossline",
+   "cross-line-trucking",
+   "crosslinellc",
+   "clt"
+  ],
+  "domains": [
+   {
+    "domain": "crosslinetrucking.com",
+    "kind": "legal:full",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "crossline.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "cross-line-trucking.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "crosslinellc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "clt.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": {
+   "domain": "crosslinetrucking.com",
+   "found_by": "legal:full",
+   "http": 200,
+   "final_url": "https://crosslinetrucking.com",
+   "https": true,
+   "title": "Coming Soon",
+   "title_len": 11,
+   "meta_desc": "",
+   "h1_count": 1,
+   "viewport": true,
+   "meta_robots": "noindex",
+   "x_robots": "",
+   "canonical": false,
+   "jsonld": 0,
+   "wordpress": false,
+   "words": 13,
+   "robots_http": 200,
+   "robots_disallow_all": true,
+   "robots_sitemap": false,
+   "sitemap_http": 401,
+   "sitemap_urls": 0,
+   "indexability": "blocked",
+   "index_reason": "meta robots noindex"
+  },
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "2294810",
+    "name": "CROSS EYE TRUCKING LLC",
+    "city": "VICTORIA",
+    "state": "TX",
+    "ratio": 0.865
+   },
+   {
+    "dot": "4572694",
+    "name": "CROSS 8 TRUCKING LLC",
+    "city": "EWING",
+    "state": "VA",
+    "ratio": 0.857
+   },
+   {
+    "dot": "2409995",
+    "name": "CROSS H TRUCKING LLC",
+    "city": "WAGONER",
+    "state": "OK",
+    "ratio": 0.857
+   },
+   {
+    "dot": "2126963",
+    "name": "CROSS BRAND TRUCKING INC",
+    "city": "LEWIS",
+    "state": "KS",
+    "ratio": 0.821
+   },
+   {
+    "dot": "4569460",
+    "name": "CROSS HEART TRUCKING LLC",
+    "city": "WELLINGTON",
+    "state": "CO",
+    "ratio": 0.821
+   },
+   {
+    "dot": "1126320",
+    "name": "CROSS HEART TRUCKING LLC",
+    "city": "GILL",
+    "state": "CO",
+    "ratio": 0.821
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9923971",
+  "legal_name": "D LOGISTICS LLC",
+  "phy_street": "3931 CANTERBURY DR",
+  "phy_city": "BRUNSWICK",
+  "phy_state": "OH",
+  "phy_zip": "44212-2614",
+  "phone": "4404477874",
+  "email_address": "volodymyr.dryhush@icloud.com",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "free",
+  "email_domain": "icloud.com",
+  "_cands": [
+   "dlogistics",
+   "d-logistics"
+  ],
+  "domains": [
+   {
+    "domain": "dlogistics.com",
+    "kind": "legal:full",
+    "rdap": "registered"
+   },
+   {
+    "domain": "d-logistics.com",
+    "kind": "legal:hyphen",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "4221068",
+    "name": "LOGISTICS & COMPANY LLC",
+    "city": "MILWAUKEE",
+    "state": "WI",
+    "ratio": 0.9
+   },
+   {
+    "dot": "4401428",
+    "name": "LOGISTIC C & L LLC",
+    "city": "RANDOLPH",
+    "state": "NJ",
+    "ratio": 0.842
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9923147",
+  "legal_name": "READYYETI MOVING LLC",
+  "phy_street": "2025 SPENCER AVE",
+  "phy_city": "CASTLE ROCK",
+  "phy_state": "CO",
+  "phy_zip": "80104-7984",
+  "phone": "8479900893",
+  "email_address": "MARK@READYYETIMOVING.COM",
+  "add_date": "20261204",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "email_kind": "own",
+  "email_domain": "readyyetimoving.com",
+  "_cands": [
+   "readyyetimoving.com",
+   "readyyetimoving",
+   "readyyeti-moving",
+   "readyyetimovingllc"
+  ],
+  "domains": [
+   {
+    "domain": "readyyetimoving.com",
+    "kind": "existing:email",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "readyyetimoving.com",
+    "kind": "legal:full",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "readyyeti-moving.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "readyyetimovingllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9921405",
+  "legal_name": "CLC CORDERO TRANSPORT LLC",
+  "phy_street": "6351 GANDER SLOUGH RD",
+  "phy_city": "KINGSBURY",
+  "phy_state": "TX",
+  "phy_zip": "78638-2274",
+  "phone": "8304020585",
+  "email_address": "CLC.CORDERO.TRANSPORTATION@GMAIL.COM",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "clccorderotransport",
+   "clccordero",
+   "clc-cordero-transport",
+   "clccorderollc",
+   "cct"
+  ],
+  "domains": [
+   {
+    "domain": "clccorderotransport.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "clccordero.com",
+    "kind": "legal:core",
+    "rdap": "available"
+   },
+   {
+    "domain": "clc-cordero-transport.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "clccorderollc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "cct.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "3754346",
+    "name": "CORDERO TRANSPORT",
+    "city": "GUAYANILLA",
+    "state": "PR",
+    "ratio": 0.895
+   },
+   {
+    "dot": "3101808",
+    "name": "CORDERO TRANSPORT INC",
+    "city": "MELROSE PARK",
+    "state": "IL",
+    "ratio": 0.895
+   },
+   {
+    "dot": "4279513",
+    "name": "CORDERO TRANSPORT LLC",
+    "city": "GREENWOOD",
+    "state": "IN",
+    "ratio": 0.895
+   },
+   {
+    "dot": "7329941",
+    "name": "CORDEROS TRANSPORT",
+    "city": "BAYAMON",
+    "state": "PR",
+    "ratio": 0.872
+   },
+   {
+    "dot": "2765454",
+    "name": "CORDEROS TRANSPORT LLC",
+    "city": "DELANO",
+    "state": "CA",
+    "ratio": 0.872
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9917724",
+  "legal_name": "ANCHORS UP LLC",
+  "dba_name": "NORTHSTAR HAULING",
+  "phy_street": "2106 IVY DR",
+  "phy_city": "COCOA",
+  "phy_state": "FL",
+  "phy_zip": "32922-5440",
+  "phone": "8105698577",
+  "email_address": "NORTHSTARHAULING.OPS@GMAIL.COM",
+  "add_date": "20261207",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "8",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "crgo_household": "X",
+  "crgo_intermodal": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "anchorsup",
+   "anchors-up",
+   "anchorsupllc",
+   "northstarhauling",
+   "northstar",
+   "northstar-hauling",
+   "northstarllc"
+  ],
+  "domains": [
+   {
+    "domain": "anchorsup.com",
+    "kind": "legal:full",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "anchors-up.com",
+    "kind": "legal:hyphen",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "anchorsupllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "northstarhauling.com",
+    "kind": "dba:full",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "northstar.com",
+    "kind": "dba:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "northstar-hauling.com",
+    "kind": "dba:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "northstarllc.com",
+    "kind": "dba:core+llc",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "4508406",
+    "name": "ANCHORS UP INC",
+    "city": "LONG BEACH",
+    "state": "CA",
+    "ratio": 1.0
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9916295",
+  "legal_name": "TWO FRIENDS AUTO BODY",
+  "phy_street": "5 PUTNAM ST",
+  "phy_city": "WINTHROP",
+  "phy_state": "MA",
+  "phy_zip": "02152-2903",
+  "phone": "6172073327",
+  "cell_phone": "8573916736",
+  "email_address": "2friendsautobody@gmail.com",
+  "add_date": "20261206",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "Y",
+  "crgo_motoveh": "X",
+  "crgo_drivetow": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "twofriendsautobody",
+   "two-friends-auto-body",
+   "twofriendsautobodyllc",
+   "twofriends",
+   "tfab"
+  ],
+  "domains": [
+   {
+    "domain": "twofriendsautobody.com",
+    "kind": "legal:full",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "two-friends-auto-body.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "twofriendsautobodyllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "twofriends.com",
+    "kind": "legal:first2",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "tfab.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9915300",
+  "legal_name": "GLOBAL ROUTE SUPPLY CHAIN LLC",
+  "phy_street": "1910 UNIVERSITY AVE W",
+  "phy_city": "SAINT PAUL",
+  "phy_state": "MN",
+  "phy_zip": "55104-3426",
+  "phone": "6518428759",
+  "email_address": "info@globalroutesupplychain.com",
+  "add_date": "20261205",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "0",
+  "hm_ind": "N",
+  "email_kind": "own",
+  "email_domain": "globalroutesupplychain.com",
+  "_cands": [
+   "globalroutesupplychain.com",
+   "globalroutesupplychain",
+   "globalroute",
+   "global-route-supply-chain",
+   "globalroutellc",
+   "grsc"
+  ],
+  "domains": [
+   {
+    "domain": "globalroutesupplychain.com",
+    "kind": "existing:email",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "globalroutesupplychain.com",
+    "kind": "legal:full",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "globalroute.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "global-route-supply-chain.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "globalroutellc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "grsc.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": {
+   "domain": "globalroutesupplychain.com",
+   "found_by": "existing:email",
+   "http": 200,
+   "final_url": "https://globalroutesupplychain.com",
+   "https": true,
+   "title": "Coming Soon",
+   "title_len": 11,
+   "meta_desc": "",
+   "h1_count": 1,
+   "viewport": true,
+   "meta_robots": "noindex",
+   "x_robots": "",
+   "canonical": false,
+   "jsonld": 0,
+   "wordpress": false,
+   "words": 13,
+   "robots_http": 200,
+   "robots_disallow_all": true,
+   "robots_sitemap": false,
+   "sitemap_http": 401,
+   "sitemap_urls": 0,
+   "indexability": "blocked",
+   "index_reason": "meta robots noindex"
+  },
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9912736",
+  "legal_name": "ICESS VARIETY SHOP",
+  "phy_street": "100 HARTSFIELD CENTER PKWY",
+  "phy_city": "ATLANTA",
+  "phy_state": "GA",
+  "phy_zip": "30354-1341",
+  "phone": "6782056356",
+  "cell_phone": "6785152049",
+  "email_address": "dameka84@gmail.com",
+  "add_date": "20261204",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "2",
+  "total_drivers": "400",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "icessvarietyshop",
+   "icess-variety-shop",
+   "icessvarietyshopllc",
+   "icessvariety",
+   "ivs"
+  ],
+  "domains": [
+   {
+    "domain": "icessvarietyshop.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "icess-variety-shop.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "icessvarietyshopllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "icessvariety.com",
+    "kind": "legal:first2",
+    "rdap": "available"
+   },
+   {
+    "domain": "ivs.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9911102",
+  "legal_name": "IRONVOLT TRANSPORT LLC",
+  "phy_street": "5120 COMMERCE CIR STE 101",
+  "phy_city": "INDIANAPOLIS",
+  "phy_state": "IN",
+  "phy_zip": "46237-9717",
+  "phone": "3175601144",
+  "cell_phone": "3175601144",
+  "email_address": "IRONVOLTTRANSPORT@GMAIL.COM",
+  "add_date": "20261207",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "2",
+  "total_drivers": "4",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "ironvolttransport",
+   "ironvolt",
+   "ironvolt-transport",
+   "ironvoltllc"
+  ],
+  "domains": [
+   {
+    "domain": "ironvolttransport.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "ironvolt.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "ironvolt-transport.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "ironvoltllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9904317",
+  "legal_name": "LACKEY AND SONS 24-7 DRAIN CLEANING",
+  "phy_street": "40 WESTERN PROMENADE",
+  "phy_city": "CRANSTON",
+  "phy_state": "RI",
+  "phy_zip": "02905-1215",
+  "phone": "4012809095",
+  "email_address": "lackeyandsons@outlook.com",
+  "add_date": "20261202",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "2",
+  "hm_ind": "N",
+  "email_kind": "free",
+  "email_domain": "outlook.com",
+  "_cands": [
+   "lackeyandsons247draincleaning",
+   "lackey-and-sons-24-7-drain-cleaning",
+   "lackeyandsons247draincleaningllc",
+   "lackeyand",
+   "ls27dc"
+  ],
+  "domains": [
+   {
+    "domain": "lackeyandsons247draincleaning.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "lackey-and-sons-24-7-drain-cleaning.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "lackeyandsons247draincleaningllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "lackeyand.com",
+    "kind": "legal:first2",
+    "rdap": "available"
+   },
+   {
+    "domain": "ls27dc.com",
+    "kind": "legal:acronym",
+    "rdap": "available"
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9900838",
+  "legal_name": "LA GIANNA TRANSPORT LLC",
+  "phy_street": "5805 BROCKTON CT",
+  "phy_city": "JAMESTOWN",
+  "phy_state": "NC",
+  "phy_zip": "27282-7719",
+  "phone": "3368582464",
+  "email_address": "LAGIANNATRSP@GMAIL.COM",
+  "add_date": "20261202",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "2",
+  "total_drivers": "2",
+  "hm_ind": "N",
+  "crgo_garbage": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "lagiannatransport",
+   "lagianna",
+   "la-gianna-transport",
+   "lagiannallc",
+   "lgt"
+  ],
+  "domains": [
+   {
+    "domain": "lagiannatransport.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "lagianna.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "la-gianna-transport.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "lagiannallc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   },
+   {
+    "domain": "lgt.com",
+    "kind": "legal:acronym",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9900246",
+  "legal_name": "ESTRADAS TRANSPORTATION LLC",
+  "phy_street": "5828 W 7340 S",
+  "phy_city": "WEST JORDAN",
+  "phy_state": "UT",
+  "phy_zip": "84081-4550",
+  "phone": "3854655557",
+  "email_address": "abelestrada1027@gmail.com",
+  "add_date": "20261204",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "3",
+  "total_drivers": "2",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "crgo_metalsheet": "X",
+  "crgo_logpole": "X",
+  "crgo_bldgmat": "X",
+  "crgo_machlrg": "X",
+  "crgo_paperprod": "X",
+  "crgo_farmsupp": "X",
+  "crgo_construct": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "estradastransportation",
+   "estradas",
+   "estradas-transportation",
+   "estradasllc"
+  ],
+  "domains": [
+   {
+    "domain": "estradastransportation.com",
+    "kind": "legal:full",
+    "rdap": "available"
+   },
+   {
+    "domain": "estradas.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "estradas-transportation.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "estradasllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   }
+  ],
+  "site": null,
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "3338387",
+    "name": "ESTRADAS TRANSPORTATION LLC",
+    "city": "STOCKTON",
+    "state": "CA",
+    "ratio": 1.0
+   },
+   {
+    "dot": "2984912",
+    "name": "ESTRADAS TRANSPORT LLC",
+    "city": "TURLOCK",
+    "state": "CA",
+    "ratio": 0.878
+   },
+   {
+    "dot": "8753556",
+    "name": "ESTRADAS TRANSPORT LLC",
+    "city": "AUSTIN",
+    "state": "TX",
+    "ratio": 0.878
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9899885",
+  "legal_name": "SAHAL LOGISTICS LLC",
+  "phy_street": "3936 CLINTON AVE",
+  "phy_city": "MINNEAPOLIS",
+  "phy_state": "MN",
+  "phy_zip": "55409-1636",
+  "phone": "6127077666",
+  "cell_phone": "7635686944",
+  "email_address": "SAHALLOGISTICSMNLLC@GMAIL.COM",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "1",
+  "hm_ind": "N",
+  "crgo_genfreight": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "sahallogistics",
+   "sahal",
+   "sahal-logistics",
+   "sahalllc"
+  ],
+  "domains": [
+   {
+    "domain": "sahallogistics.com",
+    "kind": "legal:full",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "sahal.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 0,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "sahal-logistics.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "sahalllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   }
+  ],
+  "site": {
+   "domain": "sahallogistics.com",
+   "found_by": "legal:full",
+   "http": 200,
+   "final_url": "https://sahallogistics.com",
+   "https": true,
+   "title": "Sahal Logistics Solutions \u2014 Somalia-wide logistics",
+   "title_len": 50,
+   "meta_desc": "Sahal Logistics Solutions provides integrated logistics services across Somalia and worldwide.",
+   "h1_count": 1,
+   "viewport": true,
+   "meta_robots": "",
+   "x_robots": "",
+   "canonical": false,
+   "jsonld": 0,
+   "wordpress": false,
+   "words": 648,
+   "robots_http": 200,
+   "robots_disallow_all": false,
+   "robots_sitemap": false,
+   "sitemap_http": 404,
+   "sitemap_urls": 0,
+   "indexability": "allowed",
+   "index_reason": "no blocking signal"
+  },
+  "domain_status": "no site found by name",
+  "near_dupes": [
+   {
+    "dot": "4143538",
+    "name": "SAHAL LOGISTICS LLC",
+    "city": "GRAND PRAIRIE",
+    "state": "TX",
+    "ratio": 1.0
+   }
+  ],
+  "gleif": null,
+  "osm": null
+ },
+ {
+  "dot_number": "9897937",
+  "legal_name": "NUNEZ MASONRY , LLC",
+  "phy_street": "1826 S BETH DR",
+  "phy_city": "ROGERS",
+  "phy_state": "AR",
+  "phy_zip": "72758-5606",
+  "phone": "4796962163",
+  "email_address": "nunezmasonry2965@gmail.com",
+  "add_date": "20261203",
+  "status_code": "A",
+  "carrier_operation": "A",
+  "power_units": "1",
+  "total_drivers": "3",
+  "hm_ind": "Y",
+  "crgo_genfreight": "X",
+  "crgo_motoveh": "X",
+  "crgo_logpole": "X",
+  "crgo_bldgmat": "X",
+  "crgo_machlrg": "X",
+  "crgo_construct": "X",
+  "email_kind": "free",
+  "email_domain": "gmail.com",
+  "_cands": [
+   "nunezmasonry",
+   "nunez-masonry",
+   "nunezmasonryllc"
+  ],
+  "domains": [
+   {
+    "domain": "nunezmasonry.com",
+    "kind": "legal:full",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "nunez-masonry.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "nunezmasonryllc.com",
+    "kind": "legal:core+llc",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   }
+  ],
+  "site": {
+   "domain": "nunezmasonry.com",
+   "found_by": "legal:full",
+   "http": 200,
+   "final_url": "https://nunezmasonry.com",
+   "https": true,
+   "title": "Nunez Masonry",
+   "title_len": 13,
+   "meta_desc": "",
+   "h1_count": 2,
+   "viewport": true,
+   "meta_robots": "",
+   "x_robots": "",
+   "canonical": false,
+   "jsonld": 0,
+   "wordpress": false,
+   "words": 138,
+   "robots_http": 200,
+   "robots_disallow_all": false,
+   "robots_sitemap": false,
+   "sitemap_http": 200,
+   "sitemap_urls": 2,
+   "indexability": "allowed",
+   "index_reason": "no blocking signal"
+  },
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": {
+   "lei": "969500IMTR8N5H3JQL16",
+   "name": "LLC",
+   "country": "FR",
+   "city": "AGDE",
+   "status": "ISSUED"
+  },
+  "osm": null
+ },
+ {
+  "dot_number": "9896239",
+  "legal_name": "LANEHOUSE LOGISTICS LLC",
+  "phy_street": "971 US HIGHWAY 202 N STE R",
+  "phy_city": "BRANCHBURG",
+  "phy_state": "NJ",
+  "phy_zip": "08876-3757",
+  "phone": "4124171714",
+  "cell_phone": "6099221025",
+  "email_address": "CONRAD@LANEHOUSELOGISTICS.COM",
+  "add_date": "20261205",
+  "status_code": "A",
+  "carrier_operation": "C",
+  "power_units": "0",
+  "hm_ind": "N",
+  "email_kind": "own",
+  "email_domain": "lanehouselogistics.com",
+  "_cands": [
+   "lanehouselogistics.com",
+   "lanehouselogistics",
+   "lanehouse",
+   "lanehouse-logistics",
+   "lanehousellc"
+  ],
+  "domains": [
+   {
+    "domain": "lanehouselogistics.com",
+    "kind": "existing:email",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "lanehouselogistics.com",
+    "kind": "legal:full",
+    "rdap": "registered",
+    "verified": true,
+    "score": 2,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "lanehouse.com",
+    "kind": "legal:core",
+    "rdap": "registered",
+    "verified": false,
+    "score": 1,
+    "phone_match": false,
+    "city_match": false
+   },
+   {
+    "domain": "lanehouse-logistics.com",
+    "kind": "legal:hyphen",
+    "rdap": "available"
+   },
+   {
+    "domain": "lanehousellc.com",
+    "kind": "legal:core+llc",
+    "rdap": "available"
+   }
+  ],
+  "site": {
+   "domain": "lanehouselogistics.com",
+   "found_by": "existing:email",
+   "http": 200,
+   "final_url": "https://www.lanehouselogistics.com/",
+   "https": true,
+   "title": "Lanehouse Logistics",
+   "title_len": 19,
+   "meta_desc": "",
+   "h1_count": 1,
+   "viewport": true,
+   "meta_robots": "",
+   "x_robots": "",
+   "canonical": true,
+   "jsonld": 1,
+   "wordpress": false,
+   "words": 29,
+   "robots_http": 200,
+   "robots_disallow_all": false,
+   "robots_sitemap": true,
+   "sitemap_http": 200,
+   "sitemap_urls": 3,
+   "indexability": "allowed",
+   "index_reason": "no blocking signal"
+  },
+  "domain_status": "no site found by name",
+  "near_dupes": [],
+  "gleif": null,
+  "osm": null
+ }
+]
