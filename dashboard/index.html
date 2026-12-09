@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رادار الناقلين · FMCSA</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --ink:#12151a; --muted:#5d6673; --line:#e3e6ea;
+    --ok:#0f7a4d; --okbg:#e6f5ee; --bad:#a3231d; --badbg:#fdecea;
+    --warn:#8a5a00; --warnbg:#fff4dc; --blue:#1b5bd6; --bluebg:#e8f0fe;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+  body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Arabic",sans-serif;-webkit-text-size-adjust:100%}
+  .wrap{max-width:760px;margin:0 auto;padding:14px 12px 40px}
+  header.top{padding:4px 2px 10px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0}
+  .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+  .fact{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .fact b{display:block;font-size:19px;line-height:1.2}
+  .fact span{font-size:12px;color:var(--muted)}
+  .controls{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:12px 0;position:sticky;top:0;z-index:5}
+  .controls label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+  select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{font:inherit;font-size:13px;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .count{font-size:12px;color:var(--muted);margin:8px 2px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+  .head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .name{font-size:16px;font-weight:700;margin:0}
+  .dot{font-size:12px;color:var(--muted);white-space:nowrap}
+  .dba{font-size:13px;color:var(--muted);margin:2px 0 0}
+  .meta{font-size:13px;color:var(--muted);margin:6px 0 0}
+  .contacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+  .contacts a{font-size:13px;padding:7px 10px;border-radius:10px;text-decoration:none;border:1px solid var(--line)}
+  .tel{color:var(--blue);background:var(--bluebg);border-color:transparent !important}
+  .mail{color:var(--ink)}
+  .badge{font-size:11px;padding:3px 8px;border-radius:999px;white-space:nowrap}
+  .b-ok{background:var(--okbg);color:var(--ok)}
+  .b-bad{background:var(--badbg);color:var(--bad)}
+  .b-warn{background:var(--warnbg);color:var(--warn)}
+  .b-mut{background:#eef0f3;color:var(--muted)}
+  .row{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line)}
+  .lbl{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+  .val{font-size:13px;word-break:break-word}
+  .val a{color:var(--blue);text-decoration:none}
+  .stack{display:flex;flex-wrap:wrap;gap:6px}
+  .dom{font-size:12px;padding:5px 8px;border-radius:8px;background:var(--okbg);color:var(--ok);direction:ltr}
+  .dom i{font-style:normal;color:var(--muted);font-size:11px;margin-inline-start:4px}
+  .dom.taken{background:#f1f2f4;color:var(--muted);text-decoration:line-through}
+  .empty{color:var(--muted);font-size:13px}
+  footer{color:var(--muted);font-size:11px;text-align:center;margin-top:18px;line-height:1.6}
+  .err{background:var(--badbg);color:var(--bad);padding:10px;border-radius:10px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>رادار الناقلين الجدد</h1>
+    <p class="sub" id="sub">أرقام USDOT الجديدة من ملف FMCSA، مع قنوات التواصل والموقع وتوفر الدومين وتكرار الاسم.</p>
+  </header>
+
+  <section class="facts" id="facts"></section>
+
+  <section class="controls">
+    <label for="state">الولاية</label>
+    <select id="state"><option value="all">كل الولايات</option></select>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <div class="count" id="count"></div>
+  <main id="list"></main>
+
+  <footer>
+    المصدر: FMCSA Company Census File (az4n-8mr2) · التحديث اليومي عند تغيّر الملف ·
+    فحص الموقع والفهرسة من robots.txt و meta robots · الأرقام من فحص فعلي.
+  </footer>
+</div>
+
+<script>
+const FLAGS = [
+  ['site','عندهم موقع'],
+  ['nosite','بدون موقع'],
+  ['free','إيميل مجاني'],
+  ['avail','دومين متاح'],
+  ['dupe','اسم مكرر'],
+  ['blocked','الفهرسة ممنوعة']
+];
+const KIND = {
+  'legal:full':'الاسم كامل','legal:core':'بدون كلمات الوصف','legal:hyphen':'بشرطة',
+  'legal:core+llc':'الاسم + llc','legal:first2':'أول كلمتين','legal:core-first2':'أول كلمتين مختصر',
+  'legal:acronym':'المختصر','dba:full':'اسم الشهرة','dba:core':'شهرة بدون وصف','dba:hyphen':'شهرة بشرطة',
+  'dba:core+llc':'شهرة + llc','existing:dehyphen':'النضيف بدون شرطة','existing:deprefix':'بدون بريفكس',
+  'existing:desuffix':'بدون لاحقة','existing:detrail':'بدون أرقام','existing:email':'دومين الإيميل'
+};
+const REASON = {
+  'no blocking signal':'مسموح، مفيش إشارة منع',
+  'meta robots noindex':'noindex في الصفحة',
+  'x-robots-tag noindex':'noindex في الهيدر',
+  'robots.txt disallow /':'robots.txt مانع الكل'
+};
+const state = { state:'all', flags:new Set() };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = (v) => (!v || v.length !== 8) ? (v || '') : v.slice(6,8) + '/' + v.slice(4,6) + '/' + v.slice(0,4);
+const fmtPhone = (v) => { const d = String(v||'').replace(/\D/g,''); return d.length === 10 ? '(' + d.slice(0,3) + ') ' + d.slice(3,6) + '-' + d.slice(6) : (v || ''); };
+
+function chipsUI(){
+  $('#chips').innerHTML = FLAGS.map(([id,label]) =>
+    `<button class="chip" data-flag="${id}" aria-pressed="${state.flags.has(id)}">${label}</button>`).join('');
+  $('#chips').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    const id = b.dataset.flag;
+    if (state.flags.has(id)) state.flags.delete(id); else state.flags.add(id);
+    chipsUI(); load();
+  });
+}
+
+function card(c){
+  const own = c.email_kind === 'own';
+  const avail = (c.avail || '').split('~').filter(Boolean);
+  const taken = (c.taken || '').split('~').filter(Boolean);
+  const dupes = (c.dupe_sample || '').split('~').filter(Boolean);
+  const site = c.domain ? `
+    <div class="row">
+      <span class="lbl">الموقع</span>
+      <div class="val">
+        <a href="https://${esc(c.domain)}" target="_blank" rel="noreferrer" dir="ltr">${esc(c.domain)}</a>
+        <span class="badge ${c.indexability === 'allowed' ? 'b-ok' : 'b-bad'}">${c.indexability === 'allowed' ? 'الفهرسة مسموحة' : 'الفهرسة ممنوعة'}</span>
+      </div>
+      <div class="val" style="color:var(--muted);margin-top:3px">${esc(REASON[c.index_reason] || c.index_reason || '')} · ${esc(c.words || 0)} كلمة · خريطة الموقع ${esc(c.sitemap_urls || 0)} صفحة</div>
+    </div>` : `
+    <div class="row"><span class="lbl">الموقع</span><div class="val empty">لا يوجد موقع بالاسم</div></div>`;
+
+  return `<article class="card">
+    <div class="head">
+      <h2 class="name">${esc(c.legal_name)}</h2>
+      <span class="dot">USDOT ${esc(c.dot)}</span>
+    </div>
+    ${c.dba_name ? `<p class="dba">DBA ${esc(c.dba_name)}</p>` : ''}
+    <p class="meta">${esc(c.city || '')}، ${esc(c.state || '')} ${esc(c.zip || '')} · ${esc(c.power_units || '?')} شاحنة · ${esc(c.drivers || '?')} سائق · سُجّل ${esc(fmtDate(c.add_date))}</p>
+    <div class="contacts">
+      ${c.phone ? `<a class="tel" href="tel:${esc(c.phone)}" dir="ltr">${esc(fmtPhone(c.phone))}</a>` : ''}
+      ${c.cell ? `<a class="tel" href="tel:${esc(c.cell)}" dir="ltr">${esc(fmtPhone(c.cell))}</a>` : ''}
+      ${c.email ? `<a class="mail" href="mailto:${esc(c.email)}" dir="ltr">${esc(c.email)}</a>` : ''}
+      <span class="badge ${own ? 'b-mut' : 'b-warn'}">${own ? 'دومين خاص' : 'إيميل مجاني'}</span>
+    </div>
+    ${site}
+    <div class="row">
+      <span class="lbl">.com متاح</span>
+      <div class="stack">${avail.length ? avail.map((d) => {
+        const i = d.indexOf('|'); const dom = i < 0 ? d : d.slice(0, i); const k = i < 0 ? '' : d.slice(i+1);
+        return `<span class="dom" dir="ltr">${esc(dom)}<i>${esc(KIND[k] || k)}</i></span>`;
+      }).join('') : '<span class="empty">لا اسم متاح من المجرَّب</span>'}</div>
+    </div>
+    ${taken.length ? `<div class="row"><span class="lbl">محجوز</span><div class="stack">${taken.map((d) => `<span class="dom taken" dir="ltr">${esc(d)}</span>`).join('')}</div></div>` : ''}
+    ${(c.dupe_count || 0) > 0 ? `<div class="row"><span class="lbl">اسم مشابه داخل FMCSA</span><div class="val">${esc(c.dupe_count)} ناقل${dupes.length ? ' · منها ' + esc(dupes.slice(0,3).join(' · ')) : ''}</div></div>` : ''}
+  </article>`;
+}
+
+async function load(){
+  const q = new URLSearchParams();
+  if (state.state !== 'all') q.set('state', state.state);
+  const flags = [...state.flags];
+  if (flags.length === 1) q.set('flag', flags[0]);
+  $('#count').textContent = 'جاري التحميل…';
+  try {
+    const r = await fetch('/api/carriers?' + q.toString(), { cache:'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    let rows = await r.json();
+    if (flags.length > 1) rows = rows.filter((c) => flags.every((f) => {
+      if (f === 'site') return !!c.domain;
+      if (f === 'nosite') return !c.domain;
+      if (f === 'free') return c.email_kind === 'free';
+      if (f === 'avail') return !!(c.avail || '');
+      if (f === 'dupe') return (c.dupe_count || 0) > 0;
+      if (f === 'blocked') return c.indexability === 'blocked';
+      return true;
+    }));
+    $('#count').textContent = rows.length + ' ناقل';
+    $('#list').innerHTML = rows.length ? rows.map(card).join('') : '<p class="empty">مفيش نتائج بالفلاتر دي.</p>';
+  } catch (e) {
+    $('#count').textContent = '';
+    $('#list').innerHTML = '<p class="err">تعذّر تحميل البيانات: ' + esc(e.message) + '</p>';
+  }
+}
+
+async function boot(){
+  chipsUI();
+  $('#state').onchange = (e) => { state.state = e.target.value; load(); };
+  try {
+    const s = await fetch('/api/summary', { cache:'no-store' }).then((r) => r.json());
+    $('#facts').innerHTML = [
+      ['ناقلين في الدفعة', s.carriers],
+      ['عندهم موقع شغال', s.with_site],
+      ['إيميل مجاني', s.free_email],
+      ['فيه دومين .com متاح', s.available_domains],
+      ['اسمهم متكرر', s.with_dupes]
+    ].map(([l,v]) => `<div class="fact"><b>${esc(v == null ? '0' : v)}</b><span>${l}</span></div>`).join('');
+    const states = (s.states || '').split(',').filter(Boolean);
+    $('#state').innerHTML = '<option value="all">كل الولايات</option>' +
+      states.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  } catch (e) {
+    $('#facts').innerHTML = '<p class="err">تعذّر تحميل الملخص</p>';
+  }
+  load();
+}
+boot();
+</script>
+</body>
+</html>
