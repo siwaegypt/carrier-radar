@@ -34,7 +34,8 @@ rows = json.load(open(f'{root}/data/batch.json'))
 
 # 1. schema
 schema = open(f'{root}/schema.sql').read()
-stmts = [s.strip() for s in schema.split(';') if s.strip() and not s.strip().startswith('--')]
+schema = '\n'.join(ln for ln in schema.splitlines() if not ln.strip().startswith('--'))
+stmts = [s.strip() for s in schema.split(';') if s.strip()]
 for s in stmts:
     d1(s)
 print('schema statements applied:', len(stmts))
