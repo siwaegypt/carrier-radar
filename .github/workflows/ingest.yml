@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: '30 7 * * *'
   workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Max carriers to enrich this run (blank = the per-run cap)'
+        required: false
+        default: ''
 
 concurrency:
   group: carrier-radar-feed
@@ -29,4 +34,4 @@ jobs:
           CF_TOKEN: ${{ secrets.CF_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CF_ACCOUNT }}
           CF_D1: ${{ secrets.CF_D1 }}
-        run: python feed.py
+        run: python feed.py ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }}

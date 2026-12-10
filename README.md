@@ -57,7 +57,22 @@ other database on it.
 - `pipeline/normalize.py` name to domain candidates; `pipeline/fetch.py` HTTP, RDAP, parsing
 - `deploy/load_d1.py` one-off loader for a seed batch
 
+## The carried-over cohort
+
+A run enriches at most `MAX_PER_RUN` carriers. Anything it could not reach is written to the
+`deferred` table as a bare DOT number, and the next run fetches those DOT numbers from the census
+by number and enriches them **first**, before anything from the new rolling window. Without this a
+row whose `add_date` ages out of the seven-day window would never be enriched. A deferred DOT that
+the census stops returning is retried for three runs and then dropped, and the run log says how
+many were dropped. Each run prints `deferred in`, `deferred out` and the full remaining DOT list,
+so a run can be checked against the exact cohort rather than against counters going up.
+
 ## Running the feed by hand
+
+Before dispatching by hand, check that no scheduled run is queued or in progress
+(`gh run list --workflow=ingest.yml`): GitHub delays and sometimes drops scheduled runs, and a
+manual dispatch next to one means two runs touching the same rows. The workflow's concurrency
+group serialises them rather than running them in parallel, but do not stack them anyway.
 
 ```
 CF_TOKEN=... CF_ACCOUNT=... CF_D1=... python feed.py            # full window

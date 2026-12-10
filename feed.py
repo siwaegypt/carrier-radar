@@ -7,6 +7,10 @@ One run:
   3. enrich only the new ones (domains, RDAP, site audit, socials, duplicate names),
   4. write carriers, sites, domains and duplicates to D1, then refresh the counters row.
 
+The per-run cap means a busy week can leave rows unprocessed. Those DOT numbers are kept in
+the `deferred` table and enriched first on the next run, before the new window, so a row whose
+add_date ages out of the rolling window is never dropped silently.
+
 Environment: CF_TOKEN (D1 edit), CF_ACCOUNT, CF_D1.
 """
 import difflib
@@ -107,6 +111,39 @@ def census_window(cutoff):
         if offset > 20000:
             break
     return out
+
+
+def census_by_dot(dots):
+    """Fetch specific DOT numbers, including ones whose add_date has left the window."""
+    out = []
+    for part in chunks(list(dots), 100):
+        quoted = ','.join("'" + str(d).replace("'", "''") + "'" for d in part)
+        params = {'$select': FIELDS, '$where': f'dot_number in({quoted})', '$limit': '1000'}
+        url = CENSUS + '?' + urllib.parse.urlencode(params)
+        got = http(url, timeout=60, maxbytes=8_000_000)
+        page = json.loads(got['body']) if got['body'] else []
+        out.extend(page)
+    return out
+
+
+# ---------------------------------------------------------------- deferred cohort
+
+def ensure_deferred_table():
+    d1('CREATE TABLE IF NOT EXISTS deferred (dot TEXT PRIMARY KEY, add_date TEXT, '
+       'first_seen TEXT, attempts INTEGER NOT NULL DEFAULT 0)')
+
+
+def read_deferred():
+    return d1('SELECT dot, add_date, attempts FROM deferred ORDER BY first_seen')
+
+
+def replace_deferred(rows):
+    d1('DELETE FROM deferred')
+    for part in chunks(rows, 50):
+        d1('INSERT OR REPLACE INTO deferred (dot, add_date, first_seen, attempts) VALUES ' + ','.join(
+            '(' + ','.join([q(str(r['dot'])), q(r.get('add_date') or ''),
+                            q(r.get('first_seen') or ''), str(int(r.get('attempts') or 0))]) + ')'
+            for r in part))
 
 
 def socials_in(html_text, final_url):
@@ -356,19 +393,69 @@ def main():
     now = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
     cutoff = time.strftime('%Y%m%d', time.gmtime(time.time() - WINDOW_DAYS * 86400))
 
+    ensure_deferred_table()
+    deferred = {str(r['dot']): {'dot': str(r['dot']), 'add_date': r.get('add_date') or '',
+                                'first_seen': r.get('first_seen') or now,
+                                'attempts': int(r.get('attempts') or 0)}
+                for r in read_deferred()}
+    deferred_known = set()
+    for part in chunks(list(deferred.keys()), 200):
+        if not part:
+            continue
+        deferred_known |= {str(r['dot']) for r in d1(
+            'SELECT dot FROM carriers WHERE enriched_at IS NOT NULL AND dot IN ('
+            + ','.join(q(d) for d in part) + ')')}
+
     window = census_window(cutoff)
     print(f'window since {cutoff}: {len(window)} rows')
 
     known = {str(r['dot']) for r in d1(
         f"SELECT dot FROM carriers WHERE enriched_at IS NOT NULL AND add_date >= '{cutoff}'")}
-    todo = [r for r in window if str(r.get('dot_number')) not in known][:limit or MAX_PER_RUN]
-    print(f'already enriched in window: {len(known)} | to enrich now: {len(todo)}')
+
+    # the carried-over cohort goes first, before anything from the new window
+    carried, missing = [], []
+    if deferred:
+        found = {str(r['dot_number']): r for r in census_by_dot(deferred.keys())}
+        for dot, rec in deferred.items():
+            if dot in deferred_known or dot in known:
+                continue                      # already enriched by an earlier run
+            if dot in found:
+                carried.append(found[dot])
+            else:
+                rec['attempts'] += 1
+                missing.append(rec)
+
+    carried_dots = {str(r['dot_number']) for r in carried}
+    fresh = [r for r in window
+             if str(r.get('dot_number')) not in known
+             and str(r.get('dot_number')) not in carried_dots
+             and str(r.get('dot_number')) not in deferred]
+    candidates = carried + fresh
+    todo = candidates[:limit or MAX_PER_RUN]
+    todo_dots = {str(r['dot_number']) for r in todo}
+    print(f'deferred in: {len(deferred)} (fetched {len(carried)}, not in census {len(missing)}) '
+          f'| already enriched in window: {len(known)} | new in window: {len(fresh)} '
+          f'| to enrich now: {len(todo)}')
 
     if todo:
         stats = enrich(todo)
         print('enrichment:', json.dumps(stats))
         wrote = write(todo, now)
         print('writes:', json.dumps(wrote))
+
+    # what is left becomes exactly next run's carried-over cohort
+    kept = []
+    for r in candidates:
+        dot = str(r['dot_number'])
+        if dot in todo_dots:
+            continue
+        kept.append(deferred.get(dot) or {'dot': dot, 'add_date': r.get('add_date') or '',
+                                          'first_seen': now, 'attempts': 0})
+    dropped = [m for m in missing if m['attempts'] >= 3]
+    kept.extend(m for m in missing if m['attempts'] < 3)
+    replace_deferred(kept)
+    print(f'deferred out: {len(kept)} | dropped (absent from census after 3 runs): {len(dropped)}')
+    print('deferred dots: ' + ','.join(sorted(r['dot'] for r in kept)))
     summary = refresh_summary(now)
     print('summary row:', json.dumps(summary))
     print(f'total seconds: {round(time.time() - started, 1)}')
