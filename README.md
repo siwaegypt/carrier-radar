@@ -1,49 +1,67 @@
 # carrier-radar
 
-Free-only enrichment over the FMCSA carrier census. No paid API, no key, no account.
+Free-only enrichment for new US trucking companies (USDOT numbers) from the public FMCSA
+Company Census File, plus a password-gated dashboard on Cloudflare Workers and D1.
 
-## What it does
+Nothing here bills: no paid API, no API key, no account signup, no scraper around Google or
+Facebook. Every source is public and keyless.
 
-For every new USDOT number (measured: 2,900-3,100 a week), it collects:
+## What runs
 
-- **Company record** from the FMCSA Company Census File (`az4n-8mr2`, refreshed daily).
-- **Email class**: consumer provider or own domain.
-- **Website**: found by name, using generated domain candidates and RDAP, so no search API is needed.
-- **Indexability**: allowed or blocked, from `robots.txt` and the page's own robots meta / `X-Robots-Tag`.
-- **Domain availability**: the main name, the abbreviation, and the clean `.com` where the live domain has a hyphen, a prefix or extra characters.
-- **Duplicate names** inside the FMCSA census itself.
+| Piece | Where | What it does |
+| --- | --- | --- |
+| `feed.py` | GitHub Actions, daily 07:30 UTC | pulls the last 7 days of registrations, enriches the ones never seen, writes D1 |
+| `worker.js` | Cloudflare Worker | password gate, dashboard, paged JSON API, last-modified heartbeat |
+| `pipeline/` | imported by `feed.py` | domain candidates, RDAP, site fetch, robots, sitemap, name similarity |
 
-## Pieces
+### The feed, per run
 
-| Path | Role |
-| --- | --- |
-| `pipeline/normalize.py` | name to domain candidates, free-mail detection |
-| `pipeline/fetch.py` | HTTP, RDAP, robots.txt, page parsing |
-| `pipeline/run_batch.py` | stages: `domains`, `dupes`, `gleif`, `osm` |
-| `schema.sql` | Cloudflare D1 schema |
-| `worker.js` | Worker: dashboard API + 15-minute cron that pulls the daily delta |
-| `wrangler.toml` | deploy config |
-| `dashboard/` | the Instinct File page (React, `@instinct/files`) |
+1. Rolling 7-day window from the census API (`add_date >= today - 7`). A rolling window, not
+   "newer than the newest I have", because a registration keeps appearing for a day or two
+   after its own `add_date`; a strict filter drops those silently.
+2. Ask D1 which DOT numbers in that window are already enriched. Only the rest get the work.
+3. Per carrier: free-or-own email, up to 10 domain candidates from the legal and DBA names,
+   RDAP on each, fetch the registered ones, accept a site only when the phone, the city or
+   the name tokens appear on it, then audit it (title, description, h1, words, robots.txt,
+   sitemap, noindex signals) and take the social links it points to.
+4. Near-duplicate names inside FMCSA: SoQL by name prefix, then similarity >= 0.82.
+5. Write carriers, sites, domains and duplicates, then recompute the one-row `summary` table.
 
-## Run
+### What is deliberately not here
 
-```bash
-python3 pipeline/run_batch.py domains   # RDAP + site fetch + indexability
-python3 pipeline/run_batch.py dupes     # duplicate names inside FMCSA
+- Map presence: OSM/Nominatim returned 0 matches in 40 carriers, so it is not built.
+- Indexing: robots.txt and page meta only. Whether Google actually indexed a page cannot be
+  checked without paid access.
+- Social pages for carriers with no website: nothing to read them from.
+- Duplicate names outside FMCSA (Google, Facebook): not free at this volume.
+- History: the census file has 4.5M rows. This only ever reads a rolling window.
+
+## Limits that shape the design
+
+Cloudflare free plan: Worker 100k requests/day, 10 ms CPU, 50 subrequests per invocation;
+D1 5 GB storage, 100k rows written/day, 5M rows read/day, per account and shared with every
+other database on it.
+
+- The crawl cannot run in the Worker. It runs on free GitHub Actions runners.
+- A page view reads 1 summary row plus at most 50 carrier rows, through indexed, filtered,
+  keyset-paged queries. It never counts or scans the carriers table.
+- One carrier costs about 8.6 written rows (carrier, ~5 domains, ~2 duplicates, a site).
+  At 3,460 registrations a week that is about 30,000 writes a week.
+
+## Files
+
+- `feed.py` daily feed (Actions entry point)
+- `schema.sql` fresh D1 schema; `migrate.sql` adds the feed columns to an older database
+- `worker.js`, `dashboard/index.html`, `dashboard/gate.html` the Worker and its two pages
+  (`dashboard_html.js` and `gate_html.js` are generated from them)
+- `pipeline/normalize.py` name to domain candidates; `pipeline/fetch.py` HTTP, RDAP, parsing
+- `deploy/load_d1.py` one-off loader for a seed batch
+
+## Running the feed by hand
+
+```
+CF_TOKEN=... CF_ACCOUNT=... CF_D1=... python feed.py            # full window
+CF_TOKEN=... CF_ACCOUNT=... CF_D1=... python feed.py --limit 5  # small test
 ```
 
-## Deploy to Cloudflare (free plan)
-
-```bash
-wrangler d1 create carrier_radar          # put the id in wrangler.toml
-wrangler d1 execute carrier_radar --file=schema.sql --remote
-wrangler deploy
-```
-
-Cron Triggers are free (5 per account). The Worker's cron only reads the source's
-`rowsUpdatedAt` and pulls the delta when it changed; the crawling stays off-Worker
-because the free plan allows 10 ms CPU and 50 subrequests per invocation.
-
-## Measured limits
-
-See `NOTES.md`.
+`CF_TOKEN` needs D1 edit on that one account and nothing else.

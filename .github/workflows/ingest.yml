@@ -1,0 +1,32 @@
+name: carrier-radar feed
+
+# The FMCSA census file updates once a day, around 06:56 UTC. This runs after it and
+# only touches rows it has never enriched. Nothing here costs money: public repo, free
+# runners, free D1 writes inside the daily allowance.
+
+on:
+  schedule:
+    - cron: '30 7 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: carrier-radar-feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run the feed
+        env:
+          CF_TOKEN: ${{ secrets.CF_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CF_ACCOUNT }}
+          CF_D1: ${{ secrets.CF_D1 }}
+        run: python feed.py

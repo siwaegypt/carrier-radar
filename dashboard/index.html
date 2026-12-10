@@ -54,6 +54,10 @@
   .empty{color:var(--muted);font-size:13px}
   footer{color:var(--muted);font-size:11px;text-align:center;margin-top:18px;line-height:1.6}
   .err{background:var(--badbg);color:var(--bad);padding:10px;border-radius:10px;font-size:13px}
+  .more{display:block;width:100%;margin:14px 0 0;font:inherit;font-weight:600;padding:13px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  .more:disabled{opacity:.6}
+  .socials{display:flex;flex-wrap:wrap;gap:6px}
+  .soc{font-size:12px;padding:5px 9px;border-radius:8px;background:var(--bluebg);color:var(--blue);text-decoration:none;direction:ltr}
 </style>
 </head>
 <body>
@@ -73,6 +77,7 @@
 
   <div class="count" id="count"></div>
   <main id="list"></main>
+  <button class="more" id="more" hidden>عرض المزيد</button>
 
   <footer>
     المصدر: FMCSA Company Census File (az4n-8mr2) · التحديث اليومي عند تغيّر الملف ·
@@ -85,10 +90,12 @@ const FLAGS = [
   ['site','عندهم موقع'],
   ['nosite','بدون موقع'],
   ['free','إيميل مجاني'],
+  ['social','عندهم سوشيال'],
   ['avail','دومين متاح'],
   ['dupe','اسم مكرر'],
   ['blocked','الفهرسة ممنوعة']
 ];
+const SOC_LABEL = { facebook:'فيسبوك', instagram:'إنستجرام', x:'X', linkedin:'لينكدإن', youtube:'يوتيوب', tiktok:'تيك توك' };
 const KIND = {
   'legal:full':'الاسم كامل','legal:core':'بدون كلمات الوصف','legal:hyphen':'بشرطة',
   'legal:core+llc':'الاسم + llc','legal:first2':'أول كلمتين','legal:core-first2':'أول كلمتين مختصر',
@@ -123,6 +130,7 @@ function card(c){
   const avail = (c.avail || '').split('~').filter(Boolean);
   const taken = (c.taken || '').split('~').filter(Boolean);
   const dupes = (c.dupe_sample || '').split('~').filter(Boolean);
+  const socials = (c.socials || '').split(',').filter(Boolean);
   const site = c.domain ? `
     <div class="row">
       <span class="lbl">الموقع</span>
@@ -148,6 +156,10 @@ function card(c){
       <span class="badge ${own ? 'b-mut' : 'b-warn'}">${own ? 'دومين خاص' : 'إيميل مجاني'}</span>
     </div>
     ${site}
+    ${socials.length ? `<div class="row"><span class="lbl">صفحات التواصل</span><div class="socials">${socials.map((s) => {
+      const i = s.indexOf(':'); const k = s.slice(0, i); const u = s.slice(i + 1);
+      return `<a class="soc" href="${esc(u)}" target="_blank" rel="noreferrer">${esc(SOC_LABEL[k] || k)}</a>`;
+    }).join('')}</div></div>` : ''}
     <div class="row">
       <span class="lbl">.com متاح</span>
       <div class="stack">${avail.length ? avail.map((d) => {
@@ -160,36 +172,42 @@ function card(c){
   </article>`;
 }
 
-async function load(){
+let cursor = null;
+let shown = 0;
+
+async function load(more){
   const q = new URLSearchParams();
   if (state.state !== 'all') q.set('state', state.state);
-  const flags = [...state.flags];
-  if (flags.length === 1) q.set('flag', flags[0]);
-  $('#count').textContent = 'جاري التحميل…';
+  for (const f of state.flags) q.append('flag', f);
+  if (more && cursor) q.set('after', cursor);
+  if (!more) { shown = 0; cursor = null; $('#list').innerHTML = ''; $('#count').textContent = 'جاري التحميل…'; }
+  $('#more').disabled = true;
   try {
     const r = await fetch('/api/carriers?' + q.toString(), { cache:'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    let rows = await r.json();
-    if (flags.length > 1) rows = rows.filter((c) => flags.every((f) => {
-      if (f === 'site') return !!c.domain;
-      if (f === 'nosite') return !c.domain;
-      if (f === 'free') return c.email_kind === 'free';
-      if (f === 'avail') return !!(c.avail || '');
-      if (f === 'dupe') return (c.dupe_count || 0) > 0;
-      if (f === 'blocked') return c.indexability === 'blocked';
-      return true;
-    }));
-    $('#count').textContent = rows.length + ' ناقل';
-    $('#list').innerHTML = rows.length ? rows.map(card).join('') : '<p class="empty">مفيش نتائج بالفلاتر دي.</p>';
+    const data = await r.json();
+    const rows = data.rows || [];
+    cursor = data.next || null;
+    shown += rows.length;
+    $('#count').textContent = shown + ' ناقل' + (cursor ? ' (المزيد موجود)' : '');
+    if (!rows.length && !more) {
+      $('#list').innerHTML = '<p class="empty">مفيش نتائج بالفلاتر دي.</p>';
+    } else {
+      $('#list').insertAdjacentHTML('beforeend', rows.map(card).join(''));
+    }
+    $('#more').hidden = !cursor;
+    $('#more').disabled = false;
   } catch (e) {
     $('#count').textContent = '';
-    $('#list').innerHTML = '<p class="err">تعذّر تحميل البيانات: ' + esc(e.message) + '</p>';
+    if (!more) $('#list').innerHTML = '<p class="err">تعذّر تحميل البيانات: ' + esc(e.message) + '</p>';
+    $('#more').disabled = false;
   }
 }
 
 async function boot(){
   chipsUI();
   $('#state').onchange = (e) => { state.state = e.target.value; load(); };
+  $('#more').onclick = () => load(true);
   try {
     const s = await fetch('/api/summary', { cache:'no-store' }).then((r) => r.json());
     $('#facts').innerHTML = [
@@ -198,7 +216,7 @@ async function boot(){
       ['إيميل مجاني', s.free_email],
       ['فيه دومين .com متاح', s.available_domains],
       ['اسمهم متكرر', s.with_dupes]
-    ].map(([l,v]) => `<div class="fact"><b>${esc(v == null ? '0' : v)}</b><span>${l}</span></div>`).join('');
+    ].concat(s.with_socials ? [['عندهم صفحات سوشيال', s.with_socials]] : []).map(([l,v]) => `<div class="fact"><b>${esc(v == null ? '0' : v)}</b><span>${l}</span></div>`).join('');
     const states = (s.states || '').split(',').filter(Boolean);
     $('#state').innerHTML = '<option value="all">كل الولايات</option>' +
       states.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('');

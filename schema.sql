@@ -1,21 +1,25 @@
--- Cloudflare D1 schema. Free plan: 5 GB storage, 100k rows written/day, 5M rows read/day.
+-- Cloudflare D1 schema for carrier-radar.
+-- Free plan: 5 GB storage, 100k rows written a day, 5M rows read a day (per account).
+
 CREATE TABLE IF NOT EXISTS carriers (
   dot            TEXT PRIMARY KEY,
   legal_name     TEXT NOT NULL,
   dba_name       TEXT,
   city           TEXT, state TEXT, zip TEXT,
   phone TEXT, cell TEXT, email TEXT,
-  email_kind     TEXT,            -- 'free' | 'own'
+  email_kind     TEXT,            -- 'free' | 'own' | 'none'
   email_domain   TEXT,
   add_date       TEXT,            -- YYYYMMDD from FMCSA ADD_DATE
   power_units    TEXT, drivers TEXT,
   status_code    TEXT,
-  first_seen     TEXT,            -- when our pipeline first saw this DOT
-  updated_at     TEXT
+  first_seen     TEXT,
+  updated_at     TEXT,
+  enriched_at    TEXT             -- set when the feed finished the enrichment for this DOT
 );
 CREATE INDEX IF NOT EXISTS idx_carriers_state ON carriers(state);
 CREATE INDEX IF NOT EXISTS idx_carriers_add   ON carriers(add_date);
 CREATE INDEX IF NOT EXISTS idx_carriers_name  ON carriers(legal_name);
+CREATE INDEX IF NOT EXISTS idx_carriers_mail  ON carriers(email_kind);
 
 CREATE TABLE IF NOT EXISTS sites (
   dot TEXT PRIMARY KEY,
@@ -28,8 +32,10 @@ CREATE TABLE IF NOT EXISTS sites (
   sitemap_urls INTEGER,
   indexability TEXT,              -- 'allowed' | 'blocked'
   index_reason TEXT,
-  checked_at TEXT
+  checked_at TEXT,
+  socials TEXT                    -- 'facebook:https://...,instagram:https://...'
 );
+CREATE INDEX IF NOT EXISTS idx_sites_index ON sites(indexability);
 
 CREATE TABLE IF NOT EXISTS domains (
   dot TEXT, domain TEXT, kind TEXT, rdap TEXT, checked_at TEXT,
@@ -48,4 +54,13 @@ CREATE TABLE IF NOT EXISTS source_state (
   rows_updated_at INTEGER,
   last_run_at TEXT,
   last_delta_count INTEGER
+);
+
+-- exactly one row: the counters the dashboard header shows. Read instead of counting
+-- the carriers table on every page view, which is what a 5M row-read day punishes.
+CREATE TABLE IF NOT EXISTS summary (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  carriers INTEGER, with_site INTEGER, free_email INTEGER, available_domains INTEGER,
+  with_dupes INTEGER, blocked INTEGER, with_socials INTEGER,
+  states TEXT, updated_at TEXT
 );
