@@ -1,0 +1,23 @@
+name: deploy worker
+
+# Deploys worker.js with the same token the feed uses, so the deploy does not depend on
+# anyone holding a token locally. Secrets on the Worker (the dashboard password) are not
+# touched by a script upload.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT }}
+        run: npx --yes wrangler@3 deploy --config wrangler.toml

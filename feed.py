@@ -131,6 +131,9 @@ def census_by_dot(dots):
 def ensure_deferred_table():
     d1('CREATE TABLE IF NOT EXISTS deferred (dot TEXT PRIMARY KEY, add_date TEXT, '
        'first_seen TEXT, attempts INTEGER NOT NULL DEFAULT 0)')
+    # lookups by DOT number alone, so a page view and the counters query read a handful of rows
+    d1('CREATE INDEX IF NOT EXISTS idx_domains_dot ON domains(dot)')
+    d1('CREATE INDEX IF NOT EXISTS idx_dupes_dot ON name_dupes(dot)')
 
 
 def read_deferred():
@@ -374,7 +377,7 @@ def refresh_summary(now):
         (SELECT COUNT(*) FROM carriers) AS carriers,
         (SELECT COUNT(*) FROM sites WHERE domain IS NOT NULL) AS with_site,
         (SELECT COUNT(*) FROM carriers WHERE email_kind = 'free') AS free_email,
-        (SELECT COUNT(*) FROM carriers WHERE EXISTS (SELECT 1 FROM domains d WHERE d.dot = carriers.dot AND d.rdap = 'available')) AS available_domains,
+        (SELECT COUNT(DISTINCT dot) FROM domains WHERE rdap = 'available') AS available_domains,
         (SELECT COUNT(DISTINCT dot) FROM name_dupes) AS with_dupes,
         (SELECT COUNT(*) FROM sites WHERE indexability = 'blocked') AS blocked,
         (SELECT COUNT(*) FROM sites WHERE socials IS NOT NULL AND socials <> '') AS with_socials,

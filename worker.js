@@ -159,18 +159,57 @@ const FLAGS = {
   free: "c.email_kind = 'free'",
   blocked: "s.indexability = 'blocked'",
   social: "s.socials IS NOT NULL AND s.socials <> ''",
-  avail: "EXISTS (SELECT 1 FROM domains d WHERE d.dot = c.dot AND d.rdap = 'available')",
-  dupe: 'EXISTS (SELECT 1 FROM name_dupes n WHERE n.dot = c.dot)',
+  avail: "c.dot IN (SELECT dot FROM domains WHERE rdap = 'available')",
+  dupe: 'c.dot IN (SELECT dot FROM name_dupes)',
 };
 
 const COLUMNS = `c.dot, c.legal_name, c.dba_name, c.city, c.state, c.zip, c.phone, c.cell, c.email,
   c.email_kind, c.add_date, c.power_units, c.drivers,
   s.domain, s.indexability, s.index_reason, s.words, s.sitemap_urls, s.found_by, s.socials`;
 
-const SUBQUERIES = `(SELECT group_concat(d.domain || '|' || d.kind, '~') FROM domains d WHERE d.dot = c.dot AND d.rdap = 'available') AS avail,
-  (SELECT group_concat(d.domain, '~') FROM domains d WHERE d.dot = c.dot AND d.rdap <> 'available') AS taken,
-  (SELECT COUNT(*) FROM name_dupes n WHERE n.dot = c.dot) AS dupe_count,
-  (SELECT group_concat(n.other_name || ' (' || n.other_city || ' ' || n.other_state || ')', '~') FROM name_dupes n WHERE n.dot = c.dot) AS dupe_sample`;
+// Domains and duplicate names are fetched for the page's 50 DOT numbers in one query each,
+// never as correlated subqueries: a correlated subquery over `domains` made one page view
+// read about four million rows, which is most of the account's free daily read allowance.
+
+
+// Two small IN queries for the page instead of four correlated subqueries per row.
+async function attachDetails(env, page) {
+  if (!page.length) return;
+  const dots = page.map((r) => r.dot);
+  const marks = dots.map(() => '?').join(',');
+  try {
+    const [dom, dup] = await Promise.all([
+      env.DB.prepare(`SELECT dot, domain, kind, rdap FROM domains WHERE dot IN (${marks})`)
+        .bind(...dots).all(),
+      env.DB.prepare(`SELECT dot, other_name, other_city, other_state FROM name_dupes WHERE dot IN (${marks})`)
+        .bind(...dots).all(),
+    ]);
+    const byDot = new Map();
+    for (const d of dom.results || []) {
+      let e = byDot.get(d.dot);
+      if (!e) { e = { avail: [], taken: [] }; byDot.set(d.dot, e); }
+      if (d.rdap === 'available') e.avail.push(`${d.domain}|${d.kind}`);
+      else e.taken.push(d.domain);
+    }
+    const dupByDot = new Map();
+    for (const n of dup.results || []) {
+      let e = dupByDot.get(n.dot);
+      if (!e) { e = []; dupByDot.set(n.dot, e); }
+      e.push(`${n.other_name} (${n.other_city} ${n.other_state})`);
+    }
+    for (const r of page) {
+      const e = byDot.get(r.dot);
+      r.avail = e && e.avail.length ? e.avail.join('~') : null;
+      r.taken = e && e.taken.length ? e.taken.join('~') : null;
+      const ds = dupByDot.get(r.dot) || [];
+      r.dupe_count = ds.length;
+      r.dupe_sample = ds.length ? ds.join('~') : null;
+    }
+  } catch (err) {
+    // details are decoration; the page still renders without them
+    for (const r of page) { r.avail = r.avail ?? null; r.taken = r.taken ?? null; }
+  }
+}
 
 async function listCarriers(url, env) {
   const state = url.searchParams.get('state');
@@ -191,7 +230,7 @@ async function listCarriers(url, env) {
       binds.push(addDate, addDate, dot);
     }
   }
-  const sql = `SELECT ${COLUMNS}, ${SUBQUERIES}
+  const sql = `SELECT ${COLUMNS}
     FROM carriers c LEFT JOIN sites s ON s.dot = c.dot
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
     ORDER BY c.add_date DESC, c.dot DESC
@@ -211,6 +250,7 @@ async function listCarriers(url, env) {
   }
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
+  await attachDetails(env, page);
   const last = page[page.length - 1];
   const next = hasMore && last ? `${last.add_date}_${last.dot}` : null;
   return new Response(JSON.stringify({ rows: page, next, source: 'd1' }), { headers: JSON_HEADERS });
