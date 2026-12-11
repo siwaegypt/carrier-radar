@@ -512,7 +512,9 @@ async function loadProblems(){
     $('#pcount').textContent = withAny ? 'مرتبة بعدد المواقع اللي فيها المشكلة، والعدد بيتحدّث مع كل دفعة جديدة' : 'لسه مفيش مواقع مصنّفة، هتظهر مع أول دفعة.';
 
     $('#index-list').innerHTML = INDEX_KEYS.map((k) => problemCard(k, counts, total)).join('');
-    $('#plist').innerHTML = PROBLEMS.map(([k]) => problemCard(k, counts, total)).join('');
+    const ranked = PROBLEMS.map(([k]) => k)
+      .sort((a, b) => ((counts[b] || {}).sites || 0) - ((counts[a] || {}).sites || 0));
+    $('#plist').innerHTML = ranked.map((k) => problemCard(k, counts, total)).join('');
     wireCards($('#index-list'));
     wireCards($('#plist'));
 
