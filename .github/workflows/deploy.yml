@@ -21,3 +21,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT }}
         run: npx --yes wrangler@3 deploy --config wrangler.toml
+      - name: Set the watchdog's GitHub token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: printf '%s' "$GH_PAT" | npx --yes wrangler@3 secret put GH_TOKEN --config wrangler.toml

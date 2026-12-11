@@ -34,16 +34,18 @@ export default {
     if (url.pathname === '/api/carriers') return listCarriers(url, env);
     if (url.pathname === '/api/summary') return summary(env);
     if (url.pathname === '/api/state') return sourceState(env);
+    if (url.pathname === '/api/watchdog') return watchdogStatus(url, env);
     if (url.pathname === '/' || url.pathname === '/index.html') {
       return new Response(DASHBOARD, { headers: HTML_HEADERS });
     }
     return new Response('not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   },
 
-  // Cron: poll every 15 minutes. Record when the source changes; the GitHub Actions feed
-  // does the pulling and writing, so there is exactly one writer.
+  // Cron, every 15 minutes. Two jobs: record when the source's last-modified changes, and act
+  // as the backstop for the GitHub scheduler, which is best-effort and sometimes drops a run.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(pollSource(env));
+    ctx.waitUntil(pollSource(env).catch(() => {}));
+    ctx.waitUntil(feedWatchdog(env).catch(() => {}));
   },
 };
 
@@ -300,6 +302,58 @@ async function sourceState(env) {
 }
 
 // ---------- source heartbeat ----------
+
+
+// ---------- feed watchdog ----------
+// The GitHub schedule at 07:30 UTC is the primary trigger. GitHub's scheduler delays and
+// sometimes drops scheduled runs entirely, and a daily feed that silently does not run is
+// worse than one that fails loudly. After WATCHDOG_FROM_UTC, if no run of the feed has
+// completed today and none is queued or running, dispatch one through the GitHub API.
+// Never dispatch over a queued, running or already-completed run, so there is one writer.
+const REPO = 'siwaegypt/carrier-radar';
+const WORKFLOW = 'ingest.yml';
+const WATCHDOG_FROM_UTC = 9;   // 09:00 UTC, ninety minutes after the 07:30 primary
+const BUSY = ['queued', 'in_progress', 'requested', 'waiting', 'pending'];
+
+function ghHeaders(env) {
+  return {
+    authorization: `Bearer ${env.GH_TOKEN}`,
+    accept: 'application/vnd.github+json',
+    'user-agent': 'carrier-radar-watchdog',
+    'content-type': 'application/json',
+  };
+}
+
+async function feedWatchdog(env, opts = {}) {
+  const now = new Date();
+  const day = now.toISOString().slice(0, 10);
+  if (!opts.force && now.getUTCHours() < WATCHDOG_FROM_UTC) return { skipped: 'too-early', day };
+  if (!env.GH_TOKEN) return { skipped: 'no-token', day };
+  const listRes = await fetch(
+    `https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/runs?per_page=20`,
+    { headers: ghHeaders(env) },
+  );
+  if (!listRes.ok) return { skipped: 'github-error', status: listRes.status, day };
+  const runs = (await listRes.json()).workflow_runs || [];
+  if (runs.some((r) => BUSY.includes(r.status))) return { skipped: 'run-active', day };
+  const doneToday = runs.some(
+    (r) => r.status === 'completed' && String(r.run_started_at || '').slice(0, 10) === day,
+  );
+  if (doneToday && !opts.ignoreDoneToday) return { skipped: 'already-ran-today', day };
+  const disp = await fetch(
+    `https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`,
+    { method: 'POST', headers: ghHeaders(env), body: JSON.stringify({ ref: 'main' }) },
+  );
+  return { dispatched: disp.status === 204, status: disp.status, day, runsChecked: runs.length };
+}
+
+async function watchdogStatus(url, env) {
+  const out = await feedWatchdog(env, {
+    force: url.searchParams.get('force') === '1',
+    ignoreDoneToday: url.searchParams.get('ignore_today') === '1',
+  });
+  return new Response(JSON.stringify(out), { headers: JSON_HEADERS });
+}
 
 async function pollSource(env) {
   const meta = await fetch(SOURCE, { cf: { cacheTtl: 0 } }).then((r) => r.json());
