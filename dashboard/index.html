@@ -81,6 +81,7 @@
   .prow:first-child{border-top:0}
   .prow .r1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
   .prow .nm{font-weight:700;font-size:15px}
+  .prow .r1 .nm{text-align:right}
   .ev{font-size:12px;color:var(--muted);direction:ltr;text-align:left;margin-top:5px;word-break:break-word}
   .pfoot{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.7}
 </style>
@@ -203,7 +204,7 @@ function card(c){
 
   return `<article class="card">
     <div class="head">
-      <h2 class="name">${esc(c.legal_name)}</h2>
+      <h2 class="name" dir="ltr">${esc(c.legal_name)}</h2>
       <span class="dot">USDOT ${esc(c.dot)}</span>
     </div>
     ${c.dba_name ? `<p class="dba">DBA ${esc(c.dba_name)}</p>` : ''}
@@ -268,7 +269,7 @@ async function load(more){
 function prow(r){
   return `<div class="prow">
     <div class="r1">
-      <span class="nm">${esc(r.legal_name)}</span>
+      <span class="nm" dir="ltr">${esc(r.legal_name)}</span>
       <span class="dot">USDOT ${esc(r.dot)}</span>
     </div>
     <div class="meta">${esc(r.city || '')}، ${esc(r.state || '')} ${esc(r.zip || '')}${r.placeholder ? ' · <span class="badge b-warn">تحت الإنشاء</span>' : ''}</div>
