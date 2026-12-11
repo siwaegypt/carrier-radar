@@ -353,14 +353,14 @@ def write(rows, now):
     carriers, sites, domains, dupes = [], [], [], []
     for r in rows:
         dot = str(r['dot_number'])
-        carriers.append('(' + ','.join([
+        carriers.append((dot, '(' + ','.join([
             q(dot), q(r.get('legal_name') or ''), q(r.get('dba_name') or ''),
             q(r.get('phy_city') or ''), q(r.get('phy_state') or ''), q(r.get('phy_zip') or ''),
             q(r.get('phone') or ''), q(r.get('cell_phone') or ''), q((r.get('email_address') or '').strip().lower()),
             q(r['email_kind']), q(r['email_domain']), q(r.get('add_date') or ''),
             q(r.get('power_units') or ''), q(r.get('total_drivers') or ''), q(r.get('status_code') or ''),
             q(now), q(now), q(now),
-        ]) + ')')
+        ]) + ')'))
         s = r.get('site')
         if s:
             sites.append('(' + ','.join([
@@ -392,13 +392,19 @@ def write(rows, now):
     for part in chunks(carriers, 25):
         d1('INSERT OR REPLACE INTO carriers (dot, legal_name, dba_name, city, state, zip, phone, cell, '
            'email, email_kind, email_domain, add_date, power_units, drivers, status_code, first_seen, '
-           'updated_at, enriched_at) VALUES ' + ','.join(part))
+           'updated_at, enriched_at) VALUES ' + ','.join(v for _, v in part))
+        # Publish this batch as it lands: a carrier row is what makes a DOT real, so its problem
+        # rows and the counters that go with them are written right after it. A long run then
+        # fills the panel in batches instead of holding everything until the last carrier, and a
+        # DOT with no carrier row is never visible in a category.
+        rebuild_problems([d for d, _ in part], now)
     return {'carrier_rows': len(carriers), 'site_rows': len(sites),
             'domain_rows': len(domains), 'dupe_rows': len(dupes)}
 
 
-SITE_COLS = ('dot, title, meta_desc, words, h1_count, indexability, index_reason, '
-             'robots_sitemap, sitemap_urls, https, final_url, domain, checked_at')
+SITE_COLS = ('dot, title, meta_desc, words, h1_count, indexability, index_reason, meta_robots, '
+             'x_robots, robots_http, robots_disallow_all, robots_sitemap, sitemap_urls, https, '
+             'final_url, domain, checked_at')
 
 
 def site_rows(dots=None):
@@ -528,7 +534,7 @@ def main():
         print('enrichment:', json.dumps(stats))
         wrote = write(todo, now)
         print('writes:', json.dumps(wrote))
-        print('problems:', json.dumps(rebuild_problems([r['dot_number'] for r in todo], now)))
+
 
     # what is left becomes exactly next run's carried-over cohort
     kept = []

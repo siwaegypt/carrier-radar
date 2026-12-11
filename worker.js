@@ -38,7 +38,7 @@ export default {
     if (url.pathname === '/api/problems') return problemCounts(env);
     if (url.pathname === '/api/problem') return problemRows(url, env);
     const csv = url.pathname.match(/^\/problems\/([a-z0-9_]+)\.csv$/);
-    if (csv) return problemCsv(env, csv[1]);
+    if (csv) return problemCsv(env, csv[1], url);
     if (url.pathname === '/problems' || url.pathname.startsWith('/problems/')) {
       return new Response(DASHBOARD, { headers: HTML_HEADERS });
     }
@@ -284,18 +284,49 @@ function filterSnapshot(rows, state, flags) {
 // ---------- shared site problems ----------
 // One row per (carrier site, problem) in site_problems, written by the feed from columns the
 // audit already stored. The panel reads the counters row per problem; a list and a sheet read
-// the rows behind one problem. Nothing here classifies a site: a problem is either stored with
-// its evidence or it is not shown.
-const PROBLEM_KEYS = ['placeholder', 'no_meta_desc', 'no_sitemap', 'no_h1', 'noindex', 'thin',
-  'no_https', 'no_title'];
-const PROBLEM_SELECT = `SELECT c.dot, c.legal_name, c.dba_name, c.city, c.state, c.zip, c.phone, c.cell,
-    c.email, c.email_kind, c.add_date, s.domain, s.final_url, p.evidence, p.placeholder, p.checked_at
-  FROM site_problems p
-  JOIN carriers c ON c.dot = p.dot
-  JOIN sites s ON s.dot = p.dot`;
-const CSV_COLUMNS = ['problem', 'dot', 'legal_name', 'dba_name', 'city', 'state', 'zip', 'phone',
+// the rows behind one problem, or behind a grouping of several. Nothing here classifies a
+// site: a problem is either stored with its evidence or it is not shown.
+const PROBLEM_KEYS = ['placeholder', 'no_meta_desc', 'no_sitemap', 'no_h1', 'thin', 'no_https',
+  'no_title', 'index_allowed', 'index_blocked', 'index_unclear'];
+const CSV_COLUMNS = ['problems', 'dot', 'legal_name', 'dba_name', 'city', 'state', 'zip', 'phone',
   'cell', 'email', 'email_kind', 'website', 'evidence', 'checked_at', 'is_placeholder'];
 const CSV_LIMIT = 5000;
+
+// A category is one problem or a grouping of several: mode=all keeps the sites that have every
+// listed problem, mode=any the sites that have at least one.
+function problemQuery(url) {
+  const single = url.searchParams.get('problem');
+  let keys;
+  if (single) keys = [single];
+  else keys = (url.searchParams.get('problems') || '').split(',');
+  keys = keys.map((k) => k.trim()).filter((k) => PROBLEM_KEYS.includes(k));
+  const mode = url.searchParams.get('mode') === 'any' ? 'any' : 'all';
+  return { keys: Array.from(new Set(keys)), mode };
+}
+
+// GROUP BY the carrier so a grouping returns one row per carrier with every problem it has.
+function problemSql(keys, mode, opts) {
+  const marks = keys.map(() => '?').join(',');
+  const having = mode === 'all' && keys.length > 1 ? ` HAVING COUNT(DISTINCT p.problem) = ${keys.length}` : '';
+  const total = opts.count ? ', COUNT(*) OVER () AS total' : '';
+  const keyset = opts.afterDate && opts.afterDot
+    ? ' AND (c.add_date < ? OR (c.add_date = ? AND c.dot < ?))' : '';
+  const sql = `SELECT c.dot, c.legal_name, c.dba_name, c.city, c.state, c.zip, c.phone, c.cell,
+      c.email, c.email_kind, c.add_date, s.domain, s.final_url,
+      GROUP_CONCAT(p.problem, ',') AS problems,
+      GROUP_CONCAT(p.problem || ': ' || p.evidence, ' | ') AS evidence,
+      MAX(p.placeholder) AS placeholder, MAX(p.checked_at) AS checked_at${total}
+    FROM site_problems p
+    JOIN carriers c ON c.dot = p.dot
+    JOIN sites s ON s.dot = p.dot
+    WHERE p.problem IN (${marks})${keyset}
+    GROUP BY c.dot${having}
+    ORDER BY c.add_date DESC, c.dot DESC
+    LIMIT ${opts.limit}`;
+  const binds = keys.slice();
+  if (keyset) binds.push(opts.afterDate, opts.afterDate, opts.afterDot);
+  return { sql, binds };
+}
 
 async function problemCounts(env) {
   try {
@@ -308,6 +339,7 @@ async function problemCounts(env) {
       total: sum ? sum.with_site : null,
       updated_at: sum ? sum.updated_at : null,
       problems: list,
+      keys: PROBLEM_KEYS,
     }), { headers: JSON_HEADERS });
   } catch (e) {
     return new Response(JSON.stringify({ error: String((e && e.message) || e) }), { status: 500, headers: JSON_HEADERS });
@@ -315,32 +347,29 @@ async function problemCounts(env) {
 }
 
 async function problemRows(url, env) {
-  const problem = url.searchParams.get('problem') || '';
-  if (!PROBLEM_KEYS.includes(problem)) {
+  const { keys, mode } = problemQuery(url);
+  if (!keys.length) {
     return new Response(JSON.stringify({ error: 'unknown problem' }), { status: 400, headers: JSON_HEADERS });
   }
   const after = url.searchParams.get('after') || '';
   const limit = Math.min(Number(url.searchParams.get('limit')) || PAGE, 200);
-  const where = ['p.problem = ?'];
-  const binds = [problem];
+  let afterDate = '', afterDot = '';
   if (after) {
     const sep = after.lastIndexOf('_');
-    const addDate = after.slice(0, sep);
-    const dot = after.slice(sep + 1);
-    if (addDate && dot) {
-      where.push('(c.add_date < ? OR (c.add_date = ? AND c.dot < ?))');
-      binds.push(addDate, addDate, dot);
-    }
+    afterDate = after.slice(0, sep);
+    afterDot = after.slice(sep + 1);
   }
   try {
-    const res = await env.DB.prepare(`${PROBLEM_SELECT} WHERE ${where.join(' AND ')}
-      ORDER BY c.add_date DESC, c.dot DESC LIMIT ${limit + 1}`).bind(...binds).all();
+    const { sql, binds } = problemSql(keys, mode, { count: true, afterDate, afterDot, limit: limit + 1 });
+    const res = await env.DB.prepare(sql).bind(...binds).all();
     const rows = res.results || [];
+    const total = rows.length ? Number(rows[0].total) : 0;
     const hasMore = rows.length > limit;
     const page = hasMore ? rows.slice(0, limit) : rows;
     const last = page[page.length - 1];
     return new Response(JSON.stringify({
-      problem, rows: page, next: hasMore && last ? `${last.add_date}_${last.dot}` : null,
+      problems: keys, mode, total, rows: page,
+      next: hasMore && last ? `${last.add_date}_${last.dot}` : null,
     }), { headers: JSON_HEADERS });
   } catch (e) {
     return new Response(JSON.stringify({ error: String((e && e.message) || e) }), { status: 500, headers: JSON_HEADERS });
@@ -353,28 +382,48 @@ function csvCell(v) {
 }
 
 // The sheet: one row per carrier, with the evidence that put it in the category, so a mail
-// merge can use it and the claim can be checked against the row.
-async function problemCsv(env, problem) {
+// merge can use it and the claim can be checked against the row. /problems/all.csv writes one
+// row per carrier-problem pair so a single sheet can be filtered by problem.
+async function problemCsv(env, problem, url) {
   const all = problem === 'all';
-  if (!all && !PROBLEM_KEYS.includes(problem)) {
-    return new Response('unknown problem', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  let keys, mode;
+  if (all) {
+    keys = PROBLEM_KEYS.slice();
+    mode = 'any';
+  } else {
+    const q = problemQuery(url);
+    keys = q.keys;
+    mode = q.mode;
+    if (!keys.length && PROBLEM_KEYS.includes(problem)) keys = [problem];
+    if (!keys.length) {
+      return new Response('unknown problem', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
   }
   try {
-    const sql = all
-      ? `${PROBLEM_SELECT.replace('SELECT c.dot,', 'SELECT p.problem AS problem, c.dot,')}
-         ORDER BY p.problem, c.add_date DESC, c.dot DESC LIMIT ${CSV_LIMIT}`
-      : `${PROBLEM_SELECT} WHERE p.problem = ? ORDER BY c.add_date DESC, c.dot DESC LIMIT ${CSV_LIMIT}`;
-    const stmt = all ? env.DB.prepare(sql) : env.DB.prepare(sql).bind(problem);
-    const rows = (await stmt.all()).results || [];
     const lines = [CSV_COLUMNS.join(',')];
-    for (const r of rows) {
-      lines.push([
-        all ? r.problem : problem, r.dot, r.legal_name, r.dba_name, r.city, r.state, r.zip,
-        r.phone, r.cell, r.email, r.email_kind, r.final_url || (r.domain ? 'https://' + r.domain : ''),
-        r.evidence, r.checked_at, r.placeholder ? 'yes' : 'no',
-      ].map(csvCell).join(','));
+    if (all) {
+      const rows = (await env.DB.prepare(`SELECT p.problem AS problems, c.dot, c.legal_name, c.dba_name,
+          c.city, c.state, c.zip, c.phone, c.cell, c.email, c.email_kind, c.add_date, s.domain, s.final_url,
+          p.evidence, p.placeholder, p.checked_at
+        FROM site_problems p
+        JOIN carriers c ON c.dot = p.dot
+        JOIN sites s ON s.dot = p.dot
+        ORDER BY p.problem, c.add_date DESC, c.dot DESC LIMIT ${CSV_LIMIT}`).all()).results || [];
+      for (const r of rows) {
+        lines.push([r.problems, r.dot, r.legal_name, r.dba_name, r.city, r.state, r.zip, r.phone,
+          r.cell, r.email, r.email_kind, r.final_url || (r.domain ? 'https://' + r.domain : ''),
+          r.evidence, r.checked_at, r.placeholder ? 'yes' : 'no'].map(csvCell).join(','));
+      }
+    } else {
+      const { sql, binds } = problemSql(keys, mode, { count: false, limit: CSV_LIMIT });
+      const rows = (await env.DB.prepare(sql).bind(...binds).all()).results || [];
+      for (const r of rows) {
+        lines.push([r.problems, r.dot, r.legal_name, r.dba_name, r.city, r.state, r.zip, r.phone,
+          r.cell, r.email, r.email_kind, r.final_url || (r.domain ? 'https://' + r.domain : ''),
+          r.evidence, r.checked_at, r.placeholder ? 'yes' : 'no'].map(csvCell).join(','));
+      }
     }
-    const name = `carrier-radar-${all ? 'all-problems' : problem}.csv`;
+    const name = `carrier-radar-${all ? 'all-problems' : keys.join('+')}${mode === 'any' && keys.length > 1 ? '-any' : ''}.csv`;
     return new Response('\ufeff' + lines.join('\r\n') + '\r\n', {
       headers: {
         'content-type': 'text/csv; charset=utf-8',

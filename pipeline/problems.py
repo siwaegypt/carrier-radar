@@ -24,21 +24,68 @@ PLACEHOLDER_TITLE = re.compile(
 # to us: the evidence line carries the number so the claim can be checked.
 THIN_WORDS = 150
 
+# The site problems, ranked in the panel by how many sites have them.
 PROBLEMS = [
     ('placeholder', 'موقع تحت الإنشاء أو صفحة محجوزة'),
     ('no_meta_desc', 'من غير وصف (meta description)'),
     ('no_sitemap', 'من غير خريطة موقع (sitemap)'),
     ('no_h1', 'من غير عنوان H1'),
-    ('noindex', 'الفهرسة ممنوعة'),
     ('thin', 'محتوى قليل جدًا'),
     ('no_https', 'من غير HTTPS'),
     ('no_title', 'من غير عنوان صفحة'),
 ]
-PROBLEM_LABEL = dict(PROBLEMS)
+
+# Indexability is its own grouping, not a field on a card: what Google may do with the site
+# is a different pitch from a content problem. Three states, and every site lands in exactly
+# one of them.
+INDEX_STATES = [
+    ('index_allowed', 'جوجل مسموح لها بالفهرسة'),
+    ('index_blocked', 'الفهرسة ممنوعة'),
+    ('index_unclear', 'إشارات الفهرسة ناقصة أو متعارضة'),
+]
+
+ALL_KEYS = [k for k, _ in PROBLEMS] + [k for k, _ in INDEX_STATES]
+PROBLEM_LABEL = dict(PROBLEMS + INDEX_STATES)
 
 
 def is_placeholder(title):
     return bool(PLACEHOLDER_TITLE.search((title or '').strip()))
+
+
+def _tokens(value):
+    return [t.strip() for t in (value or '').lower().split(',') if t.strip()]
+
+
+def index_state(s):
+    """(state, evidence) for one row of the sites table.
+
+    Only signals the audit actually reads: the page's meta robots, the response's
+    X-Robots-Tag, and whether robots.txt blocks every crawler. 'unclear' is for a page that
+    asks to be indexed while robots.txt blocks the crawler, and for a site whose robots.txt
+    could not be read at all: in both cases the stored signals do not settle the question."""
+    meta = _tokens(s.get('meta_robots'))
+    header = _tokens(s.get('x_robots'))
+    meta_noindex = 'noindex' in meta or 'none' in meta
+    meta_index = 'index' in meta and not meta_noindex
+    disallow_all = bool(int(s.get('robots_disallow_all') or 0))
+    robots_http = str(s.get('robots_http'))
+    blocked_by = []
+    if meta_noindex:
+        blocked_by.append('the page sends <meta name="robots" content="noindex">')
+    if 'noindex' in header:
+        blocked_by.append('the response header carries X-Robots-Tag: noindex')
+    if disallow_all:
+        blocked_by.append('robots.txt has "User-agent: * / Disallow: /"')
+
+    if blocked_by and meta_index:
+        return 'index_unclear', ('robots.txt blocks every crawler while the page meta asks to be '
+                                 'indexed (%s)' % '; '.join(blocked_by))
+    if blocked_by:
+        return 'index_blocked', '; '.join(blocked_by)
+    if robots_http == '0':
+        return 'index_unclear', ('robots.txt could not be read, so the site\'s crawler rules are '
+                                 'unknown; the page itself carries no noindex')
+    return 'index_allowed', 'no noindex in the page or its headers, and robots.txt does not block every crawler'
 
 
 def classify(s):
@@ -61,8 +108,6 @@ def classify(s):
         out.append(('no_title', 'the page has no <title> element'))
     if not desc:
         out.append(('no_meta_desc', 'no <meta name="description"> in the page head'))
-    if str(s.get('indexability')) == 'blocked':
-        out.append(('noindex', 'blocked from indexing: %s' % (s.get('index_reason') or 'no reason recorded')))
     if not int(s.get('robots_sitemap') or 0) and not int(s.get('sitemap_urls') or 0):
         out.append(('no_sitemap', 'robots.txt declares no sitemap and /sitemap.xml returned no entries'))
     if h1 == 0:
@@ -72,4 +117,6 @@ def classify(s):
     if str(s.get('https')) == '0':
         out.append(('no_https', 'served over http:// and did not redirect to https (%s)'
                     % (s.get('final_url') or s.get('domain') or '')))
+    state, evidence = index_state(s)
+    out.append((state, evidence))
     return out
