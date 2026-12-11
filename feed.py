@@ -382,7 +382,8 @@ def write(rows, now):
     for part in chunks(sites, 20):
         d1('INSERT OR REPLACE INTO sites (dot, domain, found_by, http, final_url, https, title, title_len, '
            'meta_desc, h1_count, words, meta_robots, x_robots, robots_http, robots_disallow_all, '
-           'robots_sitemap, sitemap_urls, indexability, index_reason, checked_at, socials) VALUES '
+           'robots_sitemap, sitemap_urls, indexability, index_reason, checked_at, socials, viewport, '
+           'canonical, jsonld, wordpress, bytes, ms) VALUES '
            + ','.join(part))
     for part in chunks(domains, 60):
         d1('INSERT OR REPLACE INTO domains (dot, domain, kind, rdap, checked_at) VALUES ' + ','.join(part))

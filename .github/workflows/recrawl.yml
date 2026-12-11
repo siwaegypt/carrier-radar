@@ -1,0 +1,32 @@
+name: recrawl sites
+
+# Re-audits the sites already stored, with the checks the crawl now records and used to throw
+# away (viewport, canonical, schema.org, page weight, load time). Updates `sites` only: carriers,
+# domains, duplicate names and the outreach table are never touched. Not on a schedule; run by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Max sites to re-audit (blank = all)'
+        required: false
+        default: ''
+
+concurrency:
+  group: carrier-radar-feed
+  cancel-in-progress: false
+
+jobs:
+  recrawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Re-audit the stored sites
+        env:
+          CF_TOKEN: ${{ secrets.CF_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CF_ACCOUNT }}
+          CF_D1: ${{ secrets.CF_D1 }}
+        run: python tools/recrawl_sites.py ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }}

@@ -77,3 +77,11 @@ CREATE TABLE IF NOT EXISTS problem_counts (
   problem TEXT PRIMARY KEY, sites INTEGER NOT NULL,
   placeholders INTEGER NOT NULL DEFAULT 0, updated_at TEXT
 );
+
+-- Outreach state: his data, keyed by DOT, written only from the dashboard.
+CREATE TABLE IF NOT EXISTS outreach (
+  dot TEXT PRIMARY KEY, selected INTEGER NOT NULL DEFAULT 0, selected_at TEXT,
+  contacted_at TEXT, followup1_at TEXT, followup2_at TEXT, followup3_at TEXT,
+  outcome TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_outreach_outcome ON outreach(outcome);
