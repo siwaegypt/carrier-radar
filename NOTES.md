@@ -85,3 +85,22 @@ Query cost, measured with D1's own meta.rows_read:
 A full rebuild reads every site row once (470 now) and writes one row per (site, problem).
 That grows with the sites table; if it ever matters, classify only the DOT numbers a run wrote
 (the feed already passes them) instead of the whole table.
+
+## Indexability grouping (11 Dec 2026)
+
+| State | Sites | Evidence stored |
+| --- | --- | --- |
+| allowed | 377 | no noindex in page or headers, robots.txt does not block every crawler |
+| blocked | 58 | meta robots noindex, X-Robots-Tag noindex, or robots.txt Disallow: / |
+| unclear | 35 | 32 with robots.txt unreadable, 3 where robots.txt blocks every crawler while the page meta asks to be indexed |
+
+The three sum to 470, so every site is in exactly one state. `index_allowed` is a state, not a
+problem, and is shown in its own section rather than in the problem ranking.
+
+## Publishing during a run
+
+`write()` inserts carriers in batches of 25 and calls `rebuild_problems` for each batch right
+after, so the panel's counts and lists grow while the feed is still working. A DOT only becomes
+visible once its carrier row exists, so a category never shows a half-written row. The failure
+mode of an interrupted batch is a DOT missing from a category until the next run rebuilds it,
+never a wrong evidence line.

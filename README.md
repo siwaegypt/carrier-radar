@@ -32,13 +32,22 @@ Facebook. Every source is public and keyless.
 ### Shared site problems
 
 Every crawled site is classified into the problems the audit can actually prove: a placeholder
-page, no `<title>`, no meta description, no sitemap, no `<h1>`, blocked indexing, thin text,
-plain http. `site_problems` holds one row per (site, problem) with the evidence that put it
-there, `problem_counts` the counters the panel reads.
+page, no `<title>`, no meta description, no sitemap, no `<h1>`, thin text, plain http. `site_problems`
+holds one row per (site, problem) with the evidence that put it there, `problem_counts` the
+counters the panel reads.
+
+Indexability is its own three-way grouping, not a field on a card: `index_allowed`,
+`index_blocked`, and `index_unclear` (robots.txt unreadable, or a page that asks to be indexed
+while robots.txt blocks every crawler). Every site lands in exactly one of the three.
 
 - The dashboard has a second view at `/problems`; one category opens at `/problems/<key>`, and
-  its sheet is `/problems/<key>.csv` (all categories: `/problems/all.csv`). The keys are stable
-  across feed runs.
+  its sheet is `/problems/<key>.csv` (all rows: `/problems/all.csv`). The keys are stable across
+  feed runs.
+- A grouping of several problems: `/problems?problems=no_h1,no_meta_desc&mode=all` (every listed
+  problem) or `mode=any` (at least one); its sheet is `/problems/group.csv?problems=...&mode=...`.
+- The feed publishes per batch: after each 25 carriers land, their problem rows and the counters
+  are rewritten, so the panel fills in while a long run is still working. A category with no
+  members shows at zero instead of disappearing.
 - No site is fetched again to classify it, and nothing is inferred from a proxy.
 - Not measured, so not reported: load time, page weight, broken links, and mobile viewport
   (`parse_site` computes `viewport` but no column stores it). Those need a re-crawl.
