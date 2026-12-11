@@ -445,7 +445,7 @@ async function openList(box, listEl, params, more, btn){
   }
 }
 
-function card(k, counts, total){
+function problemCard(k, counts, total){
   const v = counts[k] || { sites: 0, placeholders: 0 };
   const share = pct(v.sites, total);
   const link = location.origin + '/problems/' + k;
@@ -511,8 +511,8 @@ async function loadProblems(){
     ].map(([l,v]) => `<div class="fact"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
     $('#pcount').textContent = withAny ? 'مرتبة بعدد المواقع اللي فيها المشكلة، والعدد بيتحدّث مع كل دفعة جديدة' : 'لسه مفيش مواقع مصنّفة، هتظهر مع أول دفعة.';
 
-    $('#index-list').innerHTML = INDEX_KEYS.map((k) => card(k, counts, total)).join('');
-    $('#plist').innerHTML = PROBLEMS.map(([k]) => card(k, counts, total)).join('');
+    $('#index-list').innerHTML = INDEX_KEYS.map((k) => problemCard(k, counts, total)).join('');
+    $('#plist').innerHTML = PROBLEMS.map(([k]) => problemCard(k, counts, total)).join('');
     wireCards($('#index-list'));
     wireCards($('#plist'));
 
