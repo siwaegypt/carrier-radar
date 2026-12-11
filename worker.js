@@ -35,6 +35,13 @@ export default {
     if (url.pathname === '/api/summary') return summary(env);
     if (url.pathname === '/api/state') return sourceState(env);
     if (url.pathname === '/api/watchdog') return watchdogStatus(url, env);
+    if (url.pathname === '/api/problems') return problemCounts(env);
+    if (url.pathname === '/api/problem') return problemRows(url, env);
+    const csv = url.pathname.match(/^\/problems\/([a-z_]+)\.csv$/);
+    if (csv) return problemCsv(env, csv[1]);
+    if (url.pathname === '/problems' || url.pathname.startsWith('/problems/')) {
+      return new Response(DASHBOARD, { headers: HTML_HEADERS });
+    }
     if (url.pathname === '/' || url.pathname === '/index.html') {
       return new Response(DASHBOARD, { headers: HTML_HEADERS });
     }
@@ -272,6 +279,112 @@ function filterSnapshot(rows, state, flags) {
       return true;
     });
   });
+}
+
+// ---------- shared site problems ----------
+// One row per (carrier site, problem) in site_problems, written by the feed from columns the
+// audit already stored. The panel reads the counters row per problem; a list and a sheet read
+// the rows behind one problem. Nothing here classifies a site: a problem is either stored with
+// its evidence or it is not shown.
+const PROBLEM_KEYS = ['placeholder', 'no_meta_desc', 'no_sitemap', 'no_h1', 'noindex', 'thin',
+  'no_https', 'no_title'];
+const PROBLEM_SELECT = `SELECT c.dot, c.legal_name, c.dba_name, c.city, c.state, c.zip, c.phone, c.cell,
+    c.email, c.email_kind, c.add_date, s.domain, s.final_url, p.evidence, p.placeholder, p.checked_at
+  FROM site_problems p
+  JOIN carriers c ON c.dot = p.dot
+  JOIN sites s ON s.dot = p.dot`;
+const CSV_COLUMNS = ['problem', 'dot', 'legal_name', 'dba_name', 'city', 'state', 'zip', 'phone',
+  'cell', 'email', 'email_kind', 'website', 'evidence', 'checked_at', 'is_placeholder'];
+const CSV_LIMIT = 5000;
+
+async function problemCounts(env) {
+  try {
+    const [rows, sum] = await Promise.all([
+      env.DB.prepare('SELECT problem, sites, placeholders FROM problem_counts').all(),
+      env.DB.prepare('SELECT with_site, updated_at FROM summary WHERE id = 1').first(),
+    ]);
+    const list = (rows.results || []).sort((a, b) => b.sites - a.sites);
+    return new Response(JSON.stringify({
+      total: sum ? sum.with_site : null,
+      updated_at: sum ? sum.updated_at : null,
+      problems: list,
+    }), { headers: JSON_HEADERS });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: String((e && e.message) || e) }), { status: 500, headers: JSON_HEADERS });
+  }
+}
+
+async function problemRows(url, env) {
+  const problem = url.searchParams.get('problem') || '';
+  if (!PROBLEM_KEYS.includes(problem)) {
+    return new Response(JSON.stringify({ error: 'unknown problem' }), { status: 400, headers: JSON_HEADERS });
+  }
+  const after = url.searchParams.get('after') || '';
+  const limit = Math.min(Number(url.searchParams.get('limit')) || PAGE, 200);
+  const where = ['p.problem = ?'];
+  const binds = [problem];
+  if (after) {
+    const sep = after.lastIndexOf('_');
+    const addDate = after.slice(0, sep);
+    const dot = after.slice(sep + 1);
+    if (addDate && dot) {
+      where.push('(c.add_date < ? OR (c.add_date = ? AND c.dot < ?))');
+      binds.push(addDate, addDate, dot);
+    }
+  }
+  try {
+    const res = await env.DB.prepare(`${PROBLEM_SELECT} WHERE ${where.join(' AND ')}
+      ORDER BY c.add_date DESC, c.dot DESC LIMIT ${limit + 1}`).bind(...binds).all();
+    const rows = res.results || [];
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    const last = page[page.length - 1];
+    return new Response(JSON.stringify({
+      problem, rows: page, next: hasMore && last ? `${last.add_date}_${last.dot}` : null,
+    }), { headers: JSON_HEADERS });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: String((e && e.message) || e) }), { status: 500, headers: JSON_HEADERS });
+  }
+}
+
+function csvCell(v) {
+  const s = v === null || v === undefined ? '' : String(v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+// The sheet: one row per carrier, with the evidence that put it in the category, so a mail
+// merge can use it and the claim can be checked against the row.
+async function problemCsv(env, problem) {
+  const all = problem === 'all';
+  if (!all && !PROBLEM_KEYS.includes(problem)) {
+    return new Response('unknown problem', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
+  try {
+    const sql = all
+      ? `${PROBLEM_SELECT.replace('SELECT c.dot,', 'SELECT p.problem AS problem, c.dot,')}
+         ORDER BY p.problem, c.add_date DESC, c.dot DESC LIMIT ${CSV_LIMIT}`
+      : `${PROBLEM_SELECT} WHERE p.problem = ? ORDER BY c.add_date DESC, c.dot DESC LIMIT ${CSV_LIMIT}`;
+    const stmt = all ? env.DB.prepare(sql) : env.DB.prepare(sql).bind(problem);
+    const rows = (await stmt.all()).results || [];
+    const lines = [CSV_COLUMNS.join(',')];
+    for (const r of rows) {
+      lines.push([
+        all ? r.problem : problem, r.dot, r.legal_name, r.dba_name, r.city, r.state, r.zip,
+        r.phone, r.cell, r.email, r.email_kind, r.final_url || (r.domain ? 'https://' + r.domain : ''),
+        r.evidence, r.checked_at, r.placeholder ? 'yes' : 'no',
+      ].map(csvCell).join(','));
+    }
+    const name = `carrier-radar-${all ? 'all-problems' : problem}.csv`;
+    return new Response('\ufeff' + lines.join('\r\n') + '\r\n', {
+      headers: {
+        'content-type': 'text/csv; charset=utf-8',
+        'content-disposition': `attachment; filename="${name}"`,
+        'cache-control': 'no-store',
+      },
+    });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: String((e && e.message) || e) }), { status: 500, headers: JSON_HEADERS });
+  }
 }
 
 async function summary(env) {

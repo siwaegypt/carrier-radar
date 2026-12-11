@@ -26,6 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pipeline'))
 from normalize import candidates, email_kind, tokens  # noqa: E402
 from fetch import http, rdap, resolves, parse_site, robots, sitemap_count  # noqa: E402
+from problems import classify as classify_site, is_placeholder  # noqa: E402
 
 TOKEN = os.environ['CF_TOKEN']
 ACCOUNT = os.environ['CF_ACCOUNT']
@@ -153,6 +154,12 @@ def ensure_deferred_table():
     # lookups by DOT number alone, so a page view and the counters query read a handful of rows
     d1('CREATE INDEX IF NOT EXISTS idx_domains_dot ON domains(dot)')
     d1('CREATE INDEX IF NOT EXISTS idx_dupes_dot ON name_dupes(dot)')
+    d1('CREATE TABLE IF NOT EXISTS site_problems (dot TEXT NOT NULL, problem TEXT NOT NULL, '
+       'evidence TEXT NOT NULL, placeholder INTEGER NOT NULL DEFAULT 0, checked_at TEXT, '
+       'PRIMARY KEY (dot, problem))')
+    d1('CREATE INDEX IF NOT EXISTS idx_sp_problem ON site_problems(problem, dot)')
+    d1('CREATE TABLE IF NOT EXISTS problem_counts (problem TEXT PRIMARY KEY, sites INTEGER NOT NULL, '
+       'placeholders INTEGER NOT NULL DEFAULT 0, updated_at TEXT)')
 
 
 def read_deferred():
@@ -390,6 +397,60 @@ def write(rows, now):
             'domain_rows': len(domains), 'dupe_rows': len(dupes)}
 
 
+SITE_COLS = ('dot, title, meta_desc, words, h1_count, indexability, index_reason, '
+             'robots_sitemap, sitemap_urls, https, final_url, domain, checked_at')
+
+
+def site_rows(dots=None):
+    """The stored audit of every site, or of the given DOT numbers, read in keyset pages."""
+    out = []
+    if dots is None:
+        after = ''
+        while True:
+            part = d1('SELECT %s FROM sites WHERE domain IS NOT NULL AND dot > %s '
+                      'ORDER BY dot LIMIT 1000' % (SITE_COLS, q(after)))
+            out.extend(part)
+            if len(part) < 1000:
+                return out
+            after = part[-1]['dot']
+    for part in chunks(sorted(set(dots)), 200):
+        out.extend(d1('SELECT %s FROM sites WHERE domain IS NOT NULL AND dot IN (%s)'
+                      % (SITE_COLS, ','.join(q(d) for d in part))))
+    return out
+
+
+def rebuild_problems(dots, now):
+    """Recompute the shared site problems for the given DOT numbers (all sites when None).
+
+    Nothing is fetched again: every problem is derived from columns the audit already wrote,
+    so this is a read of the sites table plus the problem rows it replaces. The counters the
+    dashboard reads are recomputed from site_problems itself, so a count can never disagree
+    with the list behind it."""
+    rows = site_rows(dots)
+    if dots is None:
+        d1('DELETE FROM site_problems')
+    else:
+        for part in chunks(sorted(set(dots)), 200):
+            d1('DELETE FROM site_problems WHERE dot IN (%s)' % ','.join(q(d) for d in part))
+    ins = []
+    for s in rows:
+        ph = 1 if is_placeholder(s.get('title')) else 0
+        for problem, evidence in classify_site(s):
+            ins.append('(' + ','.join([q(s['dot']), q(problem), q(evidence), str(ph),
+                                       q(s.get('checked_at') or '')]) + ')')
+    for part in chunks(ins, 40):
+        d1('INSERT OR REPLACE INTO site_problems (dot, problem, evidence, placeholder, checked_at) '
+           'VALUES ' + ','.join(part))
+    agg = d1('SELECT problem, COUNT(*) AS n, SUM(placeholder) AS ph FROM site_problems '
+             'GROUP BY problem')
+    d1('DELETE FROM problem_counts')
+    if agg:
+        d1('INSERT OR REPLACE INTO problem_counts (problem, sites, placeholders, updated_at) VALUES '
+           + ','.join('(' + ','.join([q(a['problem']), str(int(a['n'] or 0)),
+                                      str(int(a['ph'] or 0)), q(now)]) + ')' for a in agg))
+    return {'sites_classified': len(rows), 'problem_rows': len(ins), 'problems': len(agg)}
+
+
 def refresh_summary(now):
     """One row the Worker can read instead of counting the table on every page view."""
     row = d1("""SELECT
@@ -467,6 +528,7 @@ def main():
         print('enrichment:', json.dumps(stats))
         wrote = write(todo, now)
         print('writes:', json.dumps(wrote))
+        print('problems:', json.dumps(rebuild_problems([r['dot_number'] for r in todo], now)))
 
     # what is left becomes exactly next run's carried-over cohort
     kept = []

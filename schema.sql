@@ -64,3 +64,16 @@ CREATE TABLE IF NOT EXISTS summary (
   with_dupes INTEGER, blocked INTEGER, with_socials INTEGER,
   states TEXT, updated_at TEXT
 );
+
+-- The shared problems across crawled sites, one row per (site, problem), derived only from
+-- the columns above. See pipeline/problems.py and migrate_problems.sql.
+CREATE TABLE IF NOT EXISTS site_problems (
+  dot TEXT NOT NULL, problem TEXT NOT NULL, evidence TEXT NOT NULL,
+  placeholder INTEGER NOT NULL DEFAULT 0, checked_at TEXT,
+  PRIMARY KEY (dot, problem)
+);
+CREATE INDEX IF NOT EXISTS idx_sp_problem ON site_problems(problem, dot);
+CREATE TABLE IF NOT EXISTS problem_counts (
+  problem TEXT PRIMARY KEY, sites INTEGER NOT NULL,
+  placeholders INTEGER NOT NULL DEFAULT 0, updated_at TEXT
+);

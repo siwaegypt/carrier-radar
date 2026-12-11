@@ -44,3 +44,44 @@ FMCSA documents daily posting from a 24-hour-old database, usually by 12:00 ET.
 Design: Cron Trigger every 15 minutes (free plan allows 5 per account). The Worker reads the
 metadata field (1 subrequest) and only pulls the delta when it changed, then upserts into D1.
 Worst case delay between the source changing and our rows landing: **15 minutes + ~10 seconds**.
+
+# Site problems panel (11 Dec 2026)
+
+Counts are from the stored audit of the 470 crawled sites, not from a new crawl.
+
+| Problem | Sites | Of 470 | Of them placeholders |
+| --- | --- | --- | --- |
+| no meta description | 206 | 43.8% | 48 |
+| no sitemap | 172 | 36.6% | 48 |
+| no h1 | 119 | 25.3% | 1 |
+| thin text (<150 words) | 107 | 22.8% | 0 (placeholders excluded) |
+| blocked indexing | 61 | 13.0% | 43 |
+| placeholder page | 50 | 10.6% | - |
+| plain http only | 22 | 4.7% | 5 |
+| no title | 7 | 1.5% | 0 |
+
+Validation done by re-fetching a random sample of each class (16-22 sites per class):
+
+- no sitemap: a sitemap was found for 1 of 16 (a large carrier with /sitemap.xml). The claim
+  holds for the other 15.
+- no meta description: 2 of 22 had a description the crawl's regex missed (it requires
+  `name` before `content`). Expect the stored count to be a few percent high until the parser
+  is widened and the pages re-fetched.
+- no h1: 3 of 22 showed an h1 on re-fetch. Pages change; `checked_at` is on every row.
+- thin text: the <50-word class is almost entirely "Coming Soon" / parked pages, which is why
+  placeholders are their own category and are excluded from thin.
+- http status: three sites stored status 1 and return 200 on re-fetch. That is a crawler
+  artifact, not a site problem, so no "site down" category exists.
+
+Query cost, measured with D1's own meta.rows_read:
+
+| Query | Rows read |
+| --- | --- |
+| counters (problem_counts + summary) | 9 |
+| one category page of 51 rows | 825 |
+| sheet, one category (206 rows) | 825 |
+| sheet, all problems (744 rows) | 2,976 |
+
+A full rebuild reads every site row once (470 now) and writes one row per (site, problem).
+That grows with the sites table; if it ever matters, classify only the DOT numbers a run wrote
+(the feed already passes them) instead of the whole table.

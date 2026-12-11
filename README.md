@@ -12,7 +12,7 @@ Facebook. Every source is public and keyless.
 | --- | --- | --- |
 | `feed.py` | GitHub Actions, daily 07:30 UTC | pulls the last 7 days of registrations, enriches the ones never seen, writes D1 |
 | `worker.js` | Cloudflare Worker | password gate, dashboard, paged JSON API, last-modified heartbeat |
-| `pipeline/` | imported by `feed.py` | domain candidates, RDAP, site fetch, robots, sitemap, name similarity |
+| `pipeline/` | imported by `feed.py` | domain candidates, RDAP, site fetch, robots, sitemap, name similarity, site problems |
 
 ### The feed, per run
 
@@ -26,8 +26,26 @@ Facebook. Every source is public and keyless.
    sitemap, noindex signals) and take the social links it points to.
 4. Near-duplicate names inside FMCSA: SoQL by name prefix, then similarity >= 0.82.
 5. Write carriers, sites, domains and duplicates, then recompute the one-row `summary` table.
+6. Reclassify the shared site problems for the DOT numbers just written (`pipeline/problems.py`),
+   from the columns the audit already stored, and refresh the per-problem counters.
 
-### What is deliberately not here
+### Shared site problems
+
+Every crawled site is classified into the problems the audit can actually prove: a placeholder
+page, no `<title>`, no meta description, no sitemap, no `<h1>`, blocked indexing, thin text,
+plain http. `site_problems` holds one row per (site, problem) with the evidence that put it
+there, `problem_counts` the counters the panel reads.
+
+- The dashboard has a second view at `/problems`; one category opens at `/problems/<key>`, and
+  its sheet is `/problems/<key>.csv` (all categories: `/problems/all.csv`). The keys are stable
+  across feed runs.
+- No site is fetched again to classify it, and nothing is inferred from a proxy.
+- Not measured, so not reported: load time, page weight, broken links, and mobile viewport
+  (`parse_site` computes `viewport` but no column stores it). Those need a re-crawl.
+- `tools/rebuild_problems.py` recomputes both tables from the stored audit; the daily feed keeps
+  them current on its own.
+
+## What is deliberately not here
 
 - Map presence: OSM/Nominatim returned 0 matches in 40 carriers, so it is not built.
 - Indexing: robots.txt and page meta only. Whether Google actually indexed a page cannot be

@@ -17,6 +17,9 @@
   header.top{padding:4px 2px 10px}
   h1{font-size:20px;margin:0 0 4px}
   .sub{color:var(--muted);font-size:13px;margin:0}
+  .tabs{display:flex;gap:6px;margin:10px 0 0}
+  .tabs a{flex:1;text-align:center;font-size:14px;font-weight:600;padding:11px 8px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none}
+  .tabs a[aria-current="page"]{background:var(--ink);color:#fff;border-color:var(--ink)}
   .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
   .fact{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
   .fact b{display:block;font-size:19px;line-height:1.2}
@@ -58,6 +61,28 @@
   .more:disabled{opacity:.6}
   .socials{display:flex;flex-wrap:wrap;gap:6px}
   .soc{font-size:12px;padding:5px 9px;border-radius:8px;background:var(--bluebg);color:var(--blue);text-decoration:none;direction:ltr}
+
+  /* problems view */
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+  .pcard.target{outline:2px solid var(--ink);outline-offset:1px}
+  .phead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .phead h2{font-size:15px;margin:0;font-weight:700}
+  .pnum{font-size:20px;font-weight:700;white-space:nowrap}
+  .pnum small{font-size:12px;font-weight:400;color:var(--muted);margin-inline-start:4px}
+  .bar{height:6px;border-radius:99px;background:#eceef1;margin:9px 0 6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--ink);border-radius:99px}
+  .pnote{font-size:12px;color:var(--muted);margin:0}
+  .pactions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .pactions button,.pactions a{font:inherit;font-size:13px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}
+  .pactions a.sheet{background:var(--bluebg);color:var(--blue);border-color:transparent;font-weight:600}
+  .pactions button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .plist{margin-top:10px;padding-top:4px;border-top:1px dashed var(--line)}
+  .prow{border-top:1px solid var(--line);padding:10px 0}
+  .prow:first-child{border-top:0}
+  .prow .r1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .prow .nm{font-weight:700;font-size:15px}
+  .ev{font-size:12px;color:var(--muted);direction:ltr;text-align:left;margin-top:5px;word-break:break-word}
+  .pfoot{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -67,22 +92,43 @@
     <p class="sub" id="sub">أرقام USDOT الجديدة من ملف FMCSA، مع قنوات التواصل والموقع وتوفر الدومين وتكرار الاسم.</p>
   </header>
 
-  <section class="facts" id="facts"></section>
+  <nav class="tabs">
+    <a href="/" id="tab-carriers">الناقلين</a>
+    <a href="/problems" id="tab-problems">مشاكل المواقع</a>
+  </nav>
 
-  <section class="controls">
-    <label for="state">الولاية</label>
-    <select id="state"><option value="all">كل الولايات</option></select>
-    <div class="chips" id="chips"></div>
+  <section id="view-carriers">
+    <section class="facts" id="facts"></section>
+
+    <section class="controls">
+      <label for="state">الولاية</label>
+      <select id="state"><option value="all">كل الولايات</option></select>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <div class="count" id="count"></div>
+    <main id="list"></main>
+    <button class="more" id="more" hidden>عرض المزيد</button>
+
+    <footer>
+      المصدر: FMCSA Company Census File (az4n-8mr2) · التحديث اليومي عند تغيّر الملف ·
+      فحص الموقع والفهرسة من robots.txt و meta robots · الأرقام من فحص فعلي.
+    </footer>
   </section>
 
-  <div class="count" id="count"></div>
-  <main id="list"></main>
-  <button class="more" id="more" hidden>عرض المزيد</button>
-
-  <footer>
-    المصدر: FMCSA Company Census File (az4n-8mr2) · التحديث اليومي عند تغيّر الملف ·
-    فحص الموقع والفهرسة من robots.txt و meta robots · الأرقام من فحص فعلي.
-  </footer>
+  <section id="view-problems" hidden>
+    <section class="facts" id="pfacts"></section>
+    <div class="count" id="pcount"></div>
+    <main id="plist"></main>
+    <p class="pfoot">
+      كل مشكلة هنا مقاسة من الفحص نفسه، ومكتوب معاها الدليل اللي حطّ الموقع فيها (نص الصفحة، الهيدر، robots.txt، أو الخريطة).
+      العدد الإجمالي هو عدد المواقع المفصولة، والنسبة منه.
+    </p>
+    <p class="pfoot">
+      <b>مش مقاس:</b> سرعة التحميل، وزن الصفحة، اللينكات المكسورة، وviewport الموبايل. الفحص مش بياخد وقت التحميل ولا بيقرا اللينكات،
+      وviewport بيتحسب وقت الفحص بس مش بيتخزن. يعني مفيش رقم ليهم هنا، ومش معناه إنهم سليمين.
+    </p>
+  </section>
 </div>
 
 <script>
@@ -109,11 +155,24 @@ const REASON = {
   'x-robots-tag noindex':'noindex في الهيدر',
   'robots.txt disallow /':'robots.txt مانع الكل'
 };
+// نفس المفاتيح والعناوين اللي في pipeline/problems.py — لو اتغير واحد لازم يتغير التاني.
+const PROBLEMS = [
+  ['placeholder','موقع تحت الإنشاء أو صفحة محجوزة'],
+  ['no_meta_desc','من غير وصف (meta description)'],
+  ['no_sitemap','من غير خريطة موقع (sitemap)'],
+  ['no_h1','من غير عنوان H1'],
+  ['noindex','الفهرسة ممنوعة'],
+  ['thin','محتوى قليل جدًا'],
+  ['no_https','من غير HTTPS'],
+  ['no_title','من غير عنوان صفحة']
+];
+const P_LABEL = Object.fromEntries(PROBLEMS);
 const state = { state:'all', flags:new Set() };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtDate = (v) => (!v || v.length !== 8) ? (v || '') : v.slice(6,8) + '/' + v.slice(4,6) + '/' + v.slice(0,4);
 const fmtPhone = (v) => { const d = String(v||'').replace(/\D/g,''); return d.length === 10 ? '(' + d.slice(0,3) + ') ' + d.slice(3,6) + '-' + d.slice(6) : (v || ''); };
+const pct = (n, t) => (!t ? '0' : (n * 100 / t).toFixed(0));
 
 function chipsUI(){
   $('#chips').innerHTML = FLAGS.map(([id,label]) =>
@@ -204,7 +263,130 @@ async function load(more){
   }
 }
 
+// ---------------- problems view ----------------
+
+function prow(r){
+  return `<div class="prow">
+    <div class="r1">
+      <span class="nm">${esc(r.legal_name)}</span>
+      <span class="dot">USDOT ${esc(r.dot)}</span>
+    </div>
+    <div class="meta">${esc(r.city || '')}، ${esc(r.state || '')} ${esc(r.zip || '')}${r.placeholder ? ' · <span class="badge b-warn">تحت الإنشاء</span>' : ''}</div>
+    <div class="contacts">
+      ${r.phone ? `<a class="tel" href="tel:${esc(r.phone)}" dir="ltr">${esc(fmtPhone(r.phone))}</a>` : ''}
+      ${r.cell ? `<a class="tel" href="tel:${esc(r.cell)}" dir="ltr">${esc(fmtPhone(r.cell))}</a>` : ''}
+      ${r.email ? `<a class="mail" href="mailto:${esc(r.email)}" dir="ltr">${esc(r.email)}</a>` : ''}
+      ${r.final_url || r.domain ? `<a href="${esc(r.final_url || 'https://' + r.domain)}" target="_blank" rel="noreferrer" dir="ltr">${esc(r.domain || r.final_url)}</a>` : ''}
+    </div>
+    <div class="ev">${esc(r.evidence)}${r.checked_at ? ' · checked ' + esc(r.checked_at.slice(0,10)) : ''}</div>
+  </div>`;
+}
+
+async function openProblem(key, box, more){
+  const list = box.querySelector('.plist');
+  const btn = box.querySelector('button.show');
+  if (!more && !list.hidden) { list.hidden = true; btn.classList.remove('on'); btn.textContent = 'اعرض القايمة'; return; }
+  const q = new URLSearchParams({ problem:key });
+  const after = list.dataset.next;
+  if (more && after) q.set('after', after);
+  if (!more) { list.innerHTML = '<p class="empty">جاري التحميل…</p>'; }
+  try {
+    const r = await fetch('/api/problem?' + q.toString(), { cache:'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    const rows = d.rows || [];
+    list.dataset.next = d.next || '';
+    if (!more) list.innerHTML = rows.map(prow).join('') || '<p class="empty">مفيش صفوف.</p>';
+    else list.insertAdjacentHTML('beforeend', rows.map(prow).join(''));
+    const old = list.querySelector('.more');
+    if (old) old.remove();
+    if (d.next) {
+      const b = document.createElement('button');
+      b.className = 'more'; b.textContent = 'عرض المزيد';
+      b.onclick = () => openProblem(key, box, true);
+      list.appendChild(b);
+    }
+    list.hidden = false;
+    btn.classList.add('on'); btn.textContent = 'اقفل القايمة';
+  } catch (e) {
+    list.hidden = false;
+    list.innerHTML = '<p class="err">تعذّر تحميل القايمة: ' + esc(e.message) + '</p>';
+  }
+}
+
+async function loadProblems(){
+  try {
+    const d = await fetch('/api/problems', { cache:'no-store' }).then((r) => r.json());
+    if (d.error) throw new Error(d.error);
+    const total = d.total || 0;
+    const rows = d.problems || [];
+    const any = rows.length;
+    $('#pfacts').innerHTML = [
+      ['مواقع مفصولة', total],
+      ['مشاكل متتبَّعة', PROBLEMS.length],
+      ['آخر تحديث', (d.updated_at || '').slice(0, 10)]
+    ].map(([l,v]) => `<div class="fact"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+    $('#pcount').textContent = any ? 'مرتبة بعدد المواقع اللي فيها المشكلة' : '';
+    const byKey = Object.fromEntries(rows.map((r) => [r.problem, r]));
+    const ordered = PROBLEMS
+      .map(([k,label]) => [k, label, byKey[k]])
+      .filter((x) => x[2])
+      .sort((a,b) => (b[2].sites||0) - (a[2].sites||0));
+    $('#plist').innerHTML = ordered.map(([k, label, v]) => {
+      const share = pct(v.sites, total);
+      const link = location.origin + '/problems/' + k;
+      return `<article class="pcard" id="p-${k}" data-key="${k}">
+        <div class="phead"><h2>${esc(label)}</h2>
+          <span class="pnum">${esc(v.sites)}<small>${share}%</small></span></div>
+        <div class="bar"><i style="width:${share}%"></i></div>
+        <p class="pnote">${esc(v.sites)} من ${esc(total)} موقع${v.placeholders ? ' · منهم ' + esc(v.placeholders) + ' موقع تحت الإنشاء' : ''}</p>
+        <div class="pactions">
+          <button class="show">اعرض القايمة</button>
+          <a class="sheet" href="/problems/${esc(k)}.csv">شيت CSV</a>
+          <button class="copy" data-link="${esc(link)}">انسخ اللينك</button>
+        </div>
+        <div class="plist" hidden></div>
+      </article>`;
+    }).join('') || '<p class="empty">مفيش مشاكل متتبَّعة لحد الآن.</p>';
+
+    $('#plist').querySelectorAll('.pcard').forEach((box) => {
+      const key = box.dataset.key;
+      box.querySelector('button.show').onclick = () => openProblem(key, box, false);
+      box.querySelector('button.copy').onclick = async (e) => {
+        const b = e.currentTarget;
+        const link = b.dataset.link;
+        try { await navigator.clipboard.writeText(link); b.textContent = 'اتنسخ'; }
+        catch (err) { prompt('اللينك:', link); }
+        setTimeout(() => { b.textContent = 'انسخ اللينك'; }, 1500);
+      };
+    });
+
+    // /problems/<key> opens that category straight away, so the link is the report.
+    const m = location.pathname.match(/^\/problems\/([a-z_]+)$/);
+    if (m) {
+      const box = document.getElementById('p-' + m[1]);
+      if (box) {
+        box.classList.add('target');
+        openProblem(m[1], box, false);
+        box.scrollIntoView({ block:'start' });
+      }
+    }
+  } catch (e) {
+    $('#plist').innerHTML = '<p class="err">تعذّر تحميل المشاكل: ' + esc(e.message) + '</p>';
+  }
+}
+
 async function boot(){
+  const onProblems = location.pathname.startsWith('/problems');
+  $('#tab-carriers').setAttribute('aria-current', onProblems ? 'false' : 'page');
+  $('#tab-problems').setAttribute('aria-current', onProblems ? 'page' : 'false');
+  if (onProblems) {
+    $('#view-carriers').hidden = true;
+    $('#view-problems').hidden = false;
+    $('#sub').textContent = 'المشاكل المشتركة بين مواقع الناقلين اللي الفحص لقاها، مرتّبة بعدد المواقع، وكل مشكلة بقايمة شركاتها وشيت جاهز.';
+    loadProblems();
+    return;
+  }
   chipsUI();
   $('#state').onchange = (e) => { state.state = e.target.value; load(); };
   $('#more').onclick = () => load(true);
