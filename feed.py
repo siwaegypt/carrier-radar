@@ -114,15 +114,34 @@ def census_window(cutoff):
 
 
 def census_by_dot(dots):
-    """Fetch specific DOT numbers, including ones whose add_date has left the window."""
+    """Fetch specific DOT numbers, including ones whose add_date has left the window.
+
+    A failed request is retried and then raised. Treating a throttled or failed page as "this DOT
+    no longer exists" would quietly drop carriers from the carryover cohort, which is the one
+    failure this table exists to prevent."""
     out = []
-    for part in chunks(list(dots), 100):
+    for part in chunks(list(dots), 50):
         quoted = ','.join("'" + str(d).replace("'", "''") + "'" for d in part)
         params = {'$select': FIELDS, '$where': f'dot_number in({quoted})', '$limit': '1000'}
         url = CENSUS + '?' + urllib.parse.urlencode(params)
-        got = http(url, timeout=60, maxbytes=8_000_000)
-        page = json.loads(got['body']) if got['body'] else []
+        page, got = None, None
+        for attempt in range(3):
+            got = http(url, timeout=60, maxbytes=8_000_000)
+            if got['status'] == 200:
+                try:
+                    data = json.loads(got['body'] or '[]')
+                except ValueError:
+                    data = None
+                if isinstance(data, list):
+                    page = data
+                    break
+            time.sleep(1.5 * (attempt + 1))
+        if page is None:
+            raise RuntimeError(
+                f'census lookup failed for a chunk of {len(part)} DOT numbers: '
+                f'status {got.get("status") if got else "?"} {got.get("err", "") if got else ""}')
         out.extend(page)
+        time.sleep(0.3)
     return out
 
 
