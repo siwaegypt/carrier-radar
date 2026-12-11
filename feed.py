@@ -347,10 +347,9 @@ def write(rows, now):
             dupes.append('(' + ','.join([q(dot), q(n['dot']), q(n['name']), q(n['city']),
                                          q(n['state']), q(n['ratio'])]) + ')')
 
-    for part in chunks(carriers, 25):
-        d1('INSERT OR REPLACE INTO carriers (dot, legal_name, dba_name, city, state, zip, phone, cell, '
-           'email, email_kind, email_domain, add_date, power_units, drivers, status_code, first_seen, '
-           'updated_at, enriched_at) VALUES ' + ','.join(part))
+    # carriers go last: a carrier row is what marks a DOT as enriched, so if a write fails part way
+    # (a D1 quota block, for example) the DOT stays unknown and the next run enriches it again
+    # instead of leaving it half-written with no domains or duplicates.
     for part in chunks(sites, 20):
         d1('INSERT OR REPLACE INTO sites (dot, domain, found_by, http, final_url, https, title, title_len, '
            'meta_desc, h1_count, words, meta_robots, x_robots, robots_http, robots_disallow_all, '
@@ -361,6 +360,10 @@ def write(rows, now):
     for part in chunks(dupes, 60):
         d1('INSERT OR REPLACE INTO name_dupes (dot, other_dot, other_name, other_city, other_state, ratio) '
            'VALUES ' + ','.join(part))
+    for part in chunks(carriers, 25):
+        d1('INSERT OR REPLACE INTO carriers (dot, legal_name, dba_name, city, state, zip, phone, cell, '
+           'email, email_kind, email_domain, add_date, power_units, drivers, status_code, first_seen, '
+           'updated_at, enriched_at) VALUES ' + ','.join(part))
     return {'carrier_rows': len(carriers), 'site_rows': len(sites),
             'domain_rows': len(domains), 'dupe_rows': len(dupes)}
 
