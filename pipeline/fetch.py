@@ -49,7 +49,15 @@ def text_of(body):
 def parse_site(r):
     head = r['body'][:250000]
     t = re.search(r'<title[^>]*>(.*?)</title>', head, re.S | re.I)
+    # Either attribute order: a lot of themes write content before name, and the old pattern
+    # read those pages as having no description at all.
     d = re.search(r'<meta[^>]+name=["\']description["\'][^>]*content=["\'](.*?)["\']', head, re.S | re.I)
+    if not d:
+        for tag in re.finditer(r'<meta\b[^>]*>', head, re.I):
+            if re.search(r'name\s*=\s*["\']description["\']', tag.group(0), re.I):
+                d = re.search(r'content\s*=\s*["\'](.*?)["\']', tag.group(0), re.S | re.I)
+                if d:
+                    break
     robots_meta = re.search(r'<meta[^>]+name=["\'](?:robots|googlebot)["\'][^>]*content=["\']([^"\']+)', head, re.I)
     h1 = re.findall(r'<h1[^>]*>(.*?)</h1>', head, re.S | re.I)
     xr = ''
