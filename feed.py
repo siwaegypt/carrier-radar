@@ -294,6 +294,12 @@ def enrich(rows):
                                  else 'robots.txt disallow /' if rb['disallow_all']
                                  else 'no blocking signal'),
                 'socials': ','.join(f'{k}:{v}' for k, v in socials.items()),
+                'viewport': 1 if s.get('viewport') else 0,
+                'canonical': 1 if s.get('canonical') else 0,
+                'jsonld': int(s.get('jsonld') or 0),
+                'wordpress': 1 if s.get('wordpress') else 0,
+                'bytes': int(s.get('bytes') or 0),
+                'ms': int(s.get('ms') or 0),
             }
         else:
             r['site'] = None
@@ -369,6 +375,8 @@ def write(rows, now):
                 q(s['words']), q(s['meta_robots']), q(s['x_robots']), q(s['robots_http']),
                 q(s['robots_disallow_all']), q(s['robots_sitemap']), q(s['sitemap_urls']),
                 q(s['indexability']), q(s['index_reason']), q(now), q(s.get('socials') or ''),
+                q(s.get('viewport')), q(s.get('canonical')), q(s.get('jsonld')), q(s.get('wordpress')),
+                q(s.get('bytes')), q(s.get('ms')),
             ]) + ')')
         for d in r['domains']:
             domains.append('(' + ','.join([q(dot), q(d['domain']), q(d['kind']), q(d['rdap']), q(now)]) + ')')
