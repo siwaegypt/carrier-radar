@@ -36,6 +36,10 @@ page, no `<title>`, no meta description, no sitemap, no `<h1>`, thin text, plain
 holds one row per (site, problem) with the evidence that put it there, `problem_counts` the
 counters the panel reads.
 
+The re-crawl columns (mobile viewport, canonical, schema.org, page weight, load time) are claimed
+the same way: a site whose row predates them has NULL there and is skipped, never reported as
+missing something nobody measured.
+
 Indexability is its own three-way grouping, not a field on a card: `index_allowed`,
 `index_blocked`, and `index_unclear` (robots.txt unreadable, or a page that asks to be indexed
 while robots.txt blocks every crawler). Every site lands in exactly one of the three.
@@ -53,6 +57,28 @@ while robots.txt blocks every crawler). Every site lands in exactly one of the t
   (`parse_site` computes `viewport` but no column stores it). Those need a re-crawl.
 - `tools/rebuild_problems.py` recomputes both tables from the stored audit; the daily feed keeps
   them current on its own.
+
+## Outreach state
+
+`outreach` is one row per DOT holding where a carrier stands: selected (with its date), contacted
+date, follow-up 1, 2 and 3 each with its own date, an outcome (client, interested, not interested,
+no answer, other) and a note. The stage shown in the UI is derived, never stored.
+
+- It is his data and it lives in its own table. The feed only ever inserts carriers and sites, and
+  `tools/recrawl_sites.py` only updates `sites`, so neither can overwrite or wipe it.
+- The only writer is `POST /api/outreach` from the dashboard (behind the password gate, same-origin
+  only, dates validated, outcome from a fixed list).
+- Editable inline from the carrier list and from every problem list, filterable by stage, and
+  carried into every sheet as stage, selected, selected_at, contacted_at, followup1_at,
+  followup2_at, followup3_at, outcome and note.
+- Tracker only: nothing here sends, schedules or sets up a campaign.
+
+## Re-crawling the stored sites
+
+`tools/recrawl_sites.py` (workflow `recrawl.yml`, manual dispatch) re-fetches every stored site,
+updates its `sites` row with the full audit plus viewport, canonical, schema.org, bytes and ms,
+then republishes that batch's problems. A site it cannot fetch keeps its previous audit instead of
+being overwritten with empties. It never touches carriers, domains, duplicate names or outreach.
 
 ## What is deliberately not here
 

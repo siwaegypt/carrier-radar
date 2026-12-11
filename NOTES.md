@@ -104,3 +104,30 @@ after, so the panel's counts and lists grow while the feed is still working. A D
 visible once its carrier row exists, so a category never shows a half-written row. The failure
 mode of an interrupted batch is a DOT missing from a category until the next run rebuilds it,
 never a wrong evidence line.
+
+## Re-crawl of 470 sites (11 Dec 2026)
+
+470 sites, 466 re-audited, 4 kept their previous audit (3 answered 403 with no page text, 1 would
+not connect). Wall time 2 minutes 52 seconds on one free runner at 16 threads.
+
+| Measure | Value |
+| --- | --- |
+| Load time from the runner | p50 396 ms, p90 1,424 ms, max 5,095 ms |
+| Page weight read | p50 86 KB, p90 400 KB (our read cap) |
+
+Counts after the re-crawl (before in brackets): no schema.org 257, no meta description 198 (206),
+no canonical 195, no sitemap 155 (172), no h1 118 (119), thin 109 (107), placeholder 50,
+heavy page 50, no viewport 28, plain http 22, no title 14 (7), slow load 6.
+Indexability: allowed 406, blocked 61, unclear 3 (was 35 - most of that was robots.txt reads that
+failed on the first pass and succeeded on this one).
+
+Two caveats that belong with these numbers: page weight is capped at 400 KB per page, so "heavy"
+means "at least 400 KB"; load time is measured from a GitHub runner in westus3, not from the
+carrier's own customers.
+
+## Two defects found while verifying (11 Dec 2026)
+
+- The problems view defined `card()`, which shadowed the carrier list's `card()`: the carrier list
+  rendered empty from the indexability deploy until it was caught here. Renamed to `problemCard`.
+- `feed.py`'s sites INSERT was given six new columns before its values list had them. Caught by
+  counting columns against value expressions; the daily feed would have failed on its next run.
