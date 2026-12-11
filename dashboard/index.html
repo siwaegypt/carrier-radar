@@ -188,12 +188,16 @@ const PROBLEMS = [
   ['no_meta_desc','من غير وصف (meta description)'],
   ['no_sitemap','من غير خريطة موقع (sitemap)'],
   ['no_h1','من غير عنوان H1'],
-  ['noindex','الفهرسة ممنوعة'],
   ['thin','محتوى قليل جدًا'],
   ['no_https','من غير HTTPS'],
   ['no_title','من غير عنوان صفحة']
 ];
-const P_LABEL = Object.fromEntries(PROBLEMS);
+const INDEX_LABELS = [
+  ['index_allowed','جوجل مسموح لها بالفهرسة'],
+  ['index_blocked','الفهرسة ممنوعة'],
+  ['index_unclear','إشارات الفهرسة ناقصة أو متعارضة']
+];
+const P_LABEL = Object.fromEntries(PROBLEMS.concat(INDEX_LABELS));
 const state = { state:'all', flags:new Set() };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
