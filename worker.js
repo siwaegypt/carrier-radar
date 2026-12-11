@@ -37,7 +37,7 @@ export default {
     if (url.pathname === '/api/watchdog') return watchdogStatus(url, env);
     if (url.pathname === '/api/problems') return problemCounts(env);
     if (url.pathname === '/api/problem') return problemRows(url, env);
-    const csv = url.pathname.match(/^\/problems\/([a-z_]+)\.csv$/);
+    const csv = url.pathname.match(/^\/problems\/([a-z0-9_]+)\.csv$/);
     if (csv) return problemCsv(env, csv[1]);
     if (url.pathname === '/problems' || url.pathname.startsWith('/problems/')) {
       return new Response(DASHBOARD, { headers: HTML_HEADERS });
