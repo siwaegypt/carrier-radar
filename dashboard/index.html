@@ -88,6 +88,14 @@
   .gmode{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px}
   .gmode label{display:flex;align-items:center;gap:6px;cursor:pointer}
   .pcard.empty .pnum{color:var(--muted)}
+  .out .lbl{display:flex;justify-content:space-between;align-items:baseline}
+  .out .stg{font-size:11px;padding:2px 7px;border-radius:999px;background:#eef0f3;color:var(--muted)}
+  .osel{display:flex;align-items:center;gap:6px;font-size:13px;margin:2px 0 8px;cursor:pointer}
+  .ogrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+  .ogrid label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+  .ogrid input,.ogrid select,.o-note{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
+  .o-note{margin-top:6px}
+  .omsg{font-size:11px;color:var(--ok);margin-inline-start:6px}
 </style>
 </head>
 <body>
@@ -168,6 +176,22 @@ const FLAGS = [
   ['dupe','اسم مكرر'],
   ['blocked','الفهرسة ممنوعة']
 ];
+const OUTREACH_FLAGS = [
+  ['untouched','لسه ملمستهوش'],
+  ['sel','مختار'],
+  ['contacted','اتكلمت'],
+  ['fu1','متابعة 1'],
+  ['fu2','متابعة 2'],
+  ['fu3','متابعة 3'],
+  ['client','عميل'],
+  ['interested','مهتم'],
+  ['notint','مش مهتم'],
+  ['noanswer','مردش']
+];
+const OUTCOME_LABEL = { '':'بدون نتيجة', client:'عميل', interested:'مهتم', not_interested:'مش مهتم', no_answer:'مردش', other:'تاني' };
+const STAGE_LABEL = { '':'لسه مبدأناش', selected:'مختار', contacted:'اتكلمت', followup1:'متابعة 1',
+  followup2:'متابعة 2', followup3:'متابعة 3', client:'عميل', interested:'مهتم',
+  not_interested:'مش مهتم', no_answer:'مردش', other:'تاني' };
 const SOC_LABEL = { facebook:'فيسبوك', instagram:'إنستجرام', x:'X', linkedin:'لينكدإن', youtube:'يوتيوب', tiktok:'تيك توك' };
 const KIND = {
   'legal:full':'الاسم كامل','legal:core':'بدون كلمات الوصف','legal:hyphen':'بشرطة',
@@ -206,12 +230,73 @@ const fmtPhone = (v) => { const d = String(v||'').replace(/\D/g,''); return d.le
 const pct = (n, t) => (!t ? '0' : (n * 100 / t).toFixed(0));
 
 function chipsUI(){
-  $('#chips').innerHTML = FLAGS.map(([id,label]) =>
+  $('#chips').innerHTML = FLAGS.concat(OUTREACH_FLAGS).map(([id,label]) =>
     `<button class="chip" data-flag="${id}" aria-pressed="${state.flags.has(id)}">${label}</button>`).join('');
   $('#chips').querySelectorAll('button').forEach((b) => b.onclick = () => {
     const id = b.dataset.flag;
     if (state.flags.has(id)) state.flags.delete(id); else state.flags.add(id);
     chipsUI(); load();
+  });
+}
+
+function outreachBlock(r){
+  const d = esc(r.dot);
+  const opt = (k) => `<option value="${k}"${(r.outcome || '') === k ? ' selected' : ''}>${esc(OUTCOME_LABEL[k])}</option>`;
+  return `<div class="row out" data-dot="${d}">
+    <span class="lbl">المتابعة <span class="stg">${esc(STAGE_LABEL[r.stage || ''] || 'لسه مبدأناش')}</span></span>
+    <label class="osel"><input type="checkbox" class="o-sel"${Number(r.selected) ? ' checked' : ''}> مختار للكامبين</label>
+    <div class="ogrid">
+      <label>اتكلمت في<input type="date" class="o-d" data-k="contacted_at" value="${esc(r.contacted_at || '')}"></label>
+      <label>متابعة 1<input type="date" class="o-d" data-k="followup1_at" value="${esc(r.followup1_at || '')}"></label>
+      <label>متابعة 2<input type="date" class="o-d" data-k="followup2_at" value="${esc(r.followup2_at || '')}"></label>
+      <label>متابعة 3<input type="date" class="o-d" data-k="followup3_at" value="${esc(r.followup3_at || '')}"></label>
+      <label>النتيجة<select class="o-outcome">${Object.keys(OUTCOME_LABEL).map(opt).join('')}</select></label>
+    </div>
+    <input class="o-note" placeholder="ملاحظة قصيرة" value="${esc(r.note || '')}">
+    <span class="omsg"></span>
+  </div>`;
+}
+
+async function saveBlock(block){
+  const q = (s) => block.querySelector(s);
+  const d = (k) => { const el = block.querySelector('.o-d[data-k="' + k + '"]'); return el ? el.value : ''; };
+  const body = {
+    dot: block.dataset.dot,
+    selected: q('.o-sel').checked,
+    contacted_at: d('contacted_at'),
+    followup1_at: d('followup1_at'),
+    followup2_at: d('followup2_at'),
+    followup3_at: d('followup3_at'),
+    outcome: q('.o-outcome').value,
+    note: q('.o-note').value,
+  };
+  const msg = q('.omsg');
+  msg.textContent = 'بيتحفظ…';
+  try {
+    const r = await fetch('/api/outreach', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const out = await r.json();
+    if (!r.ok || !out.ok) throw new Error(out.error || ('HTTP ' + r.status));
+    const stg = block.querySelector('.stg');
+    if (stg) stg.textContent = STAGE_LABEL[out.stage] || STAGE_LABEL[''];
+    msg.textContent = 'اتحفظ';
+    setTimeout(() => { if (msg.textContent === 'اتحفظ') msg.textContent = ''; }, 1800);
+  } catch (e) {
+    msg.textContent = 'مش اتحفظ: ' + e.message;
+  }
+}
+
+function wireOutreach(host){
+  host.querySelectorAll('.out').forEach((b) => {
+    if (b.dataset.wired) return;
+    b.dataset.wired = '1';
+    b.querySelectorAll('input,select').forEach((el) => {
+      el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => {
+        clearTimeout(b._t);
+        b._t = setTimeout(() => saveBlock(b), 600);
+      });
+    });
   });
 }
 
@@ -238,7 +323,7 @@ function card(c){
       <span class="dot">USDOT ${esc(c.dot)}</span>
     </div>
     ${c.dba_name ? `<p class="dba">DBA ${esc(c.dba_name)}</p>` : ''}
-    <p class="meta">${esc(c.city || '')}، ${esc(c.state || '')} ${esc(c.zip || '')} · ${esc(c.power_units || '?')} شاحنة · ${esc(c.drivers || '?')} سائق · سُجّل ${esc(fmtDate(c.add_date))}</p>
+    <p class="meta">${esc(c.city || '')}، ${esc(c.state || '')} ${esc(c.zip || '')} · ${esc(c.power_units || '?')} شاحنة · ${esc(c.drivers || '?')} سائق · سُجّل ${esc(fmtDate(c.add_date))}${c.stage ? ` · <span class="badge b-warn">${esc(STAGE_LABEL[c.stage] || c.stage)}</span>` : ''}</p>
     <div class="contacts">
       ${c.phone ? `<a class="tel" href="tel:${esc(c.phone)}" dir="ltr">${esc(fmtPhone(c.phone))}</a>` : ''}
       ${c.cell ? `<a class="tel" href="tel:${esc(c.cell)}" dir="ltr">${esc(fmtPhone(c.cell))}</a>` : ''}
@@ -259,6 +344,7 @@ function card(c){
     </div>
     ${taken.length ? `<div class="row"><span class="lbl">محجوز</span><div class="stack">${taken.map((d) => `<span class="dom taken" dir="ltr">${esc(d)}</span>`).join('')}</div></div>` : ''}
     ${(c.dupe_count || 0) > 0 ? `<div class="row"><span class="lbl">اسم مشابه داخل FMCSA</span><div class="val">${esc(c.dupe_count)} ناقل${dupes.length ? ' · منها ' + esc(dupes.slice(0,3).join(' · ')) : ''}</div></div>` : ''}
+    ${outreachBlock(c)}
   </article>`;
 }
 
@@ -284,6 +370,7 @@ async function load(more){
       $('#list').innerHTML = '<p class="empty">مفيش نتائج بالفلاتر دي.</p>';
     } else {
       $('#list').insertAdjacentHTML('beforeend', rows.map(card).join(''));
+      wireOutreach($('#list'));
     }
     $('#more').hidden = !cursor;
     $('#more').disabled = false;
@@ -312,6 +399,7 @@ function prow(r){
       ${r.final_url || r.domain ? `<a href="${esc(r.final_url || 'https://' + r.domain)}" target="_blank" rel="noreferrer" dir="ltr">${esc(r.domain || r.final_url)}</a>` : ''}
     </div>
     <div class="ev">${esc(r.evidence)}${r.checked_at ? ' · checked ' + esc(r.checked_at.slice(0,10)) : ''}</div>
+    ${outreachBlock(r)}
   </div>`;
 }
 
@@ -334,6 +422,7 @@ async function openList(box, listEl, params, more, btn){
     listEl.dataset.next = d.next || '';
     if (!more) listEl.innerHTML = rows.length ? rows.map(prow).join('') : '<p class="empty">مفيش ولا موقع في المجموعة دي لحد الآن.</p>';
     else listEl.insertAdjacentHTML('beforeend', rows.map(prow).join(''));
+    wireOutreach(listEl);
     const old = listEl.querySelector('.more');
     if (old) old.remove();
     if (d.next) {

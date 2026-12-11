@@ -35,6 +35,7 @@ export default {
     if (url.pathname === '/api/summary') return summary(env);
     if (url.pathname === '/api/state') return sourceState(env);
     if (url.pathname === '/api/watchdog') return watchdogStatus(url, env);
+    if (url.pathname === '/api/outreach' && request.method === 'POST') return saveOutreach(request, url, env);
     if (url.pathname === '/api/problems') return problemCounts(env);
     if (url.pathname === '/api/problem') return problemRows(url, env);
     const csv = url.pathname.match(/^\/problems\/([a-z0-9_]+)\.csv$/);
@@ -170,11 +171,38 @@ const FLAGS = {
   social: "s.socials IS NOT NULL AND s.socials <> ''",
   avail: "c.dot IN (SELECT dot FROM domains WHERE rdap = 'available')",
   dupe: 'c.dot IN (SELECT dot FROM name_dupes)',
+  sel: 'o.selected = 1',
+  contacted: "COALESCE(o.contacted_at,'') <> ''",
+  fu1: "COALESCE(o.followup1_at,'') <> ''",
+  fu2: "COALESCE(o.followup2_at,'') <> ''",
+  fu3: "COALESCE(o.followup3_at,'') <> ''",
+  client: "o.outcome = 'client'",
+  interested: "o.outcome = 'interested'",
+  notint: "o.outcome = 'not_interested'",
+  noanswer: "o.outcome = 'no_answer'",
+  other: "o.outcome = 'other'",
+  untouched: "o.dot IS NULL",
 };
+
+const OUTREACH_COLS = `COALESCE(o.selected,0) AS selected, COALESCE(o.selected_at,'') AS selected_at,
+  COALESCE(o.contacted_at,'') AS contacted_at, COALESCE(o.followup1_at,'') AS followup1_at,
+  COALESCE(o.followup2_at,'') AS followup2_at, COALESCE(o.followup3_at,'') AS followup3_at,
+  COALESCE(o.outcome,'') AS outcome, COALESCE(o.note,'') AS note`;
+
+// The stage is derived, never stored: the outcome wins, then the last follow-up, then contact,
+// then selection. An empty stage means nobody has touched this carrier yet.
+const STAGE_SQL = `CASE WHEN COALESCE(o.outcome,'') <> '' THEN o.outcome
+  WHEN COALESCE(o.followup3_at,'') <> '' THEN 'followup3'
+  WHEN COALESCE(o.followup2_at,'') <> '' THEN 'followup2'
+  WHEN COALESCE(o.followup1_at,'') <> '' THEN 'followup1'
+  WHEN COALESCE(o.contacted_at,'') <> '' THEN 'contacted'
+  WHEN COALESCE(o.selected,0) = 1 THEN 'selected'
+  ELSE '' END`;
 
 const COLUMNS = `c.dot, c.legal_name, c.dba_name, c.city, c.state, c.zip, c.phone, c.cell, c.email,
   c.email_kind, c.add_date, c.power_units, c.drivers,
-  s.domain, s.indexability, s.index_reason, s.words, s.sitemap_urls, s.found_by, s.socials`;
+  s.domain, s.indexability, s.index_reason, s.words, s.sitemap_urls, s.found_by, s.socials,
+  ${OUTREACH_COLS}, ${STAGE_SQL} AS stage`;
 
 // Domains and duplicate names are fetched for the page's 50 DOT numbers in one query each,
 // never as correlated subqueries: a correlated subquery over `domains` made one page view
@@ -240,7 +268,7 @@ async function listCarriers(url, env) {
     }
   }
   const sql = `SELECT ${COLUMNS}
-    FROM carriers c LEFT JOIN sites s ON s.dot = c.dot
+    FROM carriers c LEFT JOIN sites s ON s.dot = c.dot LEFT JOIN outreach o ON o.dot = c.dot
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
     ORDER BY c.add_date DESC, c.dot DESC
     LIMIT ${limit + 1}`;
@@ -289,7 +317,9 @@ function filterSnapshot(rows, state, flags) {
 const PROBLEM_KEYS = ['placeholder', 'no_meta_desc', 'no_sitemap', 'no_h1', 'thin', 'no_https',
   'no_title', 'index_allowed', 'index_blocked', 'index_unclear'];
 const CSV_COLUMNS = ['problems', 'dot', 'legal_name', 'dba_name', 'city', 'state', 'zip', 'phone',
-  'cell', 'email', 'email_kind', 'website', 'evidence', 'checked_at', 'is_placeholder'];
+  'cell', 'email', 'email_kind', 'website', 'evidence', 'checked_at', 'is_placeholder',
+  'stage', 'selected', 'selected_at', 'contacted_at', 'followup1_at', 'followup2_at', 'followup3_at',
+  'outcome', 'note'];
 const CSV_LIMIT = 5000;
 
 // A category is one problem or a grouping of several: mode=all keeps the sites that have every
@@ -315,10 +345,12 @@ function problemSql(keys, mode, opts) {
       c.email, c.email_kind, c.add_date, s.domain, s.final_url,
       GROUP_CONCAT(p.problem, ',') AS problems,
       GROUP_CONCAT(p.problem || ': ' || p.evidence, ' | ') AS evidence,
-      MAX(p.placeholder) AS placeholder, MAX(p.checked_at) AS checked_at${total}
+      MAX(p.placeholder) AS placeholder, MAX(p.checked_at) AS checked_at${total},
+      ${OUTREACH_COLS}, ${STAGE_SQL} AS stage
     FROM site_problems p
     JOIN carriers c ON c.dot = p.dot
     JOIN sites s ON s.dot = p.dot
+    LEFT JOIN outreach o ON o.dot = c.dot
     WHERE p.problem IN (${marks})${keyset}
     GROUP BY c.dot${having}
     ORDER BY c.add_date DESC, c.dot DESC
@@ -376,6 +408,14 @@ async function problemRows(url, env) {
   }
 }
 
+function csvRow(r) {
+  return [r.problems, r.dot, r.legal_name, r.dba_name, r.city, r.state, r.zip, r.phone,
+    r.cell, r.email, r.email_kind, r.final_url || (r.domain ? 'https://' + r.domain : ''),
+    r.evidence, r.checked_at, Number(r.placeholder) ? 'yes' : 'no',
+    r.stage, Number(r.selected) ? 'yes' : 'no', r.selected_at, r.contacted_at, r.followup1_at,
+    r.followup2_at, r.followup3_at, r.outcome, r.note].map(csvCell).join(',');
+}
+
 function csvCell(v) {
   const s = v === null || v === undefined ? '' : String(v);
   return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -404,23 +444,20 @@ async function problemCsv(env, problem, url) {
     if (all) {
       const rows = (await env.DB.prepare(`SELECT p.problem AS problems, c.dot, c.legal_name, c.dba_name,
           c.city, c.state, c.zip, c.phone, c.cell, c.email, c.email_kind, c.add_date, s.domain, s.final_url,
-          p.evidence, p.placeholder, p.checked_at
+          p.evidence, p.placeholder, p.checked_at, ${OUTREACH_COLS}, ${STAGE_SQL} AS stage
         FROM site_problems p
         JOIN carriers c ON c.dot = p.dot
         JOIN sites s ON s.dot = p.dot
+        LEFT JOIN outreach o ON o.dot = c.dot
         ORDER BY p.problem, c.add_date DESC, c.dot DESC LIMIT ${CSV_LIMIT}`).all()).results || [];
       for (const r of rows) {
-        lines.push([r.problems, r.dot, r.legal_name, r.dba_name, r.city, r.state, r.zip, r.phone,
-          r.cell, r.email, r.email_kind, r.final_url || (r.domain ? 'https://' + r.domain : ''),
-          r.evidence, r.checked_at, r.placeholder ? 'yes' : 'no'].map(csvCell).join(','));
+        lines.push(csvRow(r));
       }
     } else {
       const { sql, binds } = problemSql(keys, mode, { count: false, limit: CSV_LIMIT });
       const rows = (await env.DB.prepare(sql).bind(...binds).all()).results || [];
       for (const r of rows) {
-        lines.push([r.problems, r.dot, r.legal_name, r.dba_name, r.city, r.state, r.zip, r.phone,
-          r.cell, r.email, r.email_kind, r.final_url || (r.domain ? 'https://' + r.domain : ''),
-          r.evidence, r.checked_at, r.placeholder ? 'yes' : 'no'].map(csvCell).join(','));
+        lines.push(csvRow(r));
       }
     }
     const name = `carrier-radar-${all ? 'all-problems' : keys.join('+')}${mode === 'any' && keys.length > 1 ? '-any' : ''}.csv`;
@@ -431,6 +468,61 @@ async function problemCsv(env, problem, url) {
         'cache-control': 'no-store',
       },
     });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: String((e && e.message) || e) }), { status: 500, headers: JSON_HEADERS });
+  }
+}
+
+// ---------- outreach state ----------
+// His own record of where each carrier stands, keyed by DOT in its own table. The feed and the
+// re-crawl never write it: they only ever INSERT OR REPLACE carriers and sites, so a run can add
+// carriers but cannot touch a row here. This endpoint is the only writer.
+const OUTCOMES = ['', 'client', 'interested', 'not_interested', 'no_answer', 'other'];
+const DATE_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+
+function cleanDate(v) {
+  const s = String(v || '').trim();
+  return DATE_RE.test(s) ? s : '';
+}
+
+async function saveOutreach(request, url, env) {
+  const origin = request.headers.get('origin');
+  if (origin && origin !== url.origin) {
+    return new Response(JSON.stringify({ error: 'bad origin' }), { status: 403, headers: JSON_HEADERS });
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return new Response(JSON.stringify({ error: 'bad body' }), { status: 400, headers: JSON_HEADERS });
+  }
+  const dot = String(body.dot || '').trim();
+  if (!/^[0-9]{1,8}$/.test(dot)) {
+    return new Response(JSON.stringify({ error: 'bad dot' }), { status: 400, headers: JSON_HEADERS });
+  }
+  const selected = body.selected ? 1 : 0;
+  const selectedAt = selected ? (cleanDate(body.selected_at) || new Date().toISOString().slice(0, 10)) : '';
+  const contactedAt = cleanDate(body.contacted_at);
+  const fu1 = cleanDate(body.followup1_at);
+  const fu2 = cleanDate(body.followup2_at);
+  const fu3 = cleanDate(body.followup3_at);
+  const outcome = OUTCOMES.includes(body.outcome) ? body.outcome : '';
+  const note = String(body.note || '').slice(0, 500);
+  const now = new Date().toISOString();
+  try {
+    await env.DB.prepare(`INSERT INTO outreach (dot, selected, selected_at, contacted_at, followup1_at,
+        followup2_at, followup3_at, outcome, note, updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(dot) DO UPDATE SET selected = excluded.selected, selected_at = excluded.selected_at,
+        contacted_at = excluded.contacted_at, followup1_at = excluded.followup1_at,
+        followup2_at = excluded.followup2_at, followup3_at = excluded.followup3_at,
+        outcome = excluded.outcome, note = excluded.note, updated_at = excluded.updated_at`)
+      .bind(dot, selected, selectedAt, contactedAt, fu1, fu2, fu3, outcome, note, now).run();
+    const stage = outcome || (fu3 ? 'followup3' : fu2 ? 'followup2' : fu1 ? 'followup1'
+      : contactedAt ? 'contacted' : selected ? 'selected' : '');
+    return new Response(JSON.stringify({ ok: true, dot, stage, selected, selected_at: selectedAt,
+      contacted_at: contactedAt, followup1_at: fu1, followup2_at: fu2, followup3_at: fu3,
+      outcome, note }), { headers: JSON_HEADERS });
   } catch (e) {
     return new Response(JSON.stringify({ error: String((e && e.message) || e) }), { status: 500, headers: JSON_HEADERS });
   }
