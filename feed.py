@@ -413,7 +413,7 @@ def write(rows, now):
 
 SITE_COLS = ('dot, title, meta_desc, words, h1_count, indexability, index_reason, meta_robots, '
              'x_robots, robots_http, robots_disallow_all, robots_sitemap, sitemap_urls, https, '
-             'final_url, domain, checked_at')
+             'final_url, domain, checked_at, viewport, canonical, jsonld, wordpress, bytes, ms')
 
 
 def site_rows(dots=None):

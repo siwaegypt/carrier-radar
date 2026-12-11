@@ -33,7 +33,17 @@ PROBLEMS = [
     ('thin', 'محتوى قليل جدًا'),
     ('no_https', 'من غير HTTPS'),
     ('no_title', 'من غير عنوان صفحة'),
+    ('no_viewport', 'من غير viewport للموبايل'),
+    ('no_canonical', 'من غير canonical'),
+    ('no_schema', 'من غير schema.org'),
+    ('slow_load', 'تحميل بطيء (٣ ثواني أو أكتر)'),
+    ('heavy_page', 'صفحة تقيلة (٤٠٠ كيلو أو أكتر)'),
 ]
+
+# The five below come from the re-crawl columns. A site whose row predates them has NULL there,
+# which means "never measured", not "missing": those are skipped rather than claimed.
+SLOW_MS = 3000
+HEAVY_BYTES = 400000
 
 # Indexability is its own grouping, not a field on a card: what Google may do with the site
 # is a different pitch from a content problem. Three states, and every site lands in exactly
@@ -117,6 +127,17 @@ def classify(s):
     if str(s.get('https')) == '0':
         out.append(('no_https', 'served over http:// and did not redirect to https (%s)'
                     % (s.get('final_url') or s.get('domain') or '')))
+    if s.get('viewport') is not None and not int(s.get('viewport') or 0):
+        out.append(('no_viewport', 'no <meta name="viewport"> in the page head'))
+    if s.get('canonical') is not None and not int(s.get('canonical') or 0):
+        out.append(('no_canonical', 'no rel="canonical" link in the page head'))
+    if s.get('jsonld') is not None and int(s.get('jsonld') or 0) == 0:
+        out.append(('no_schema', 'no application/ld+json block in the page HTML'))
+    if s.get('ms') is not None and int(s.get('ms') or 0) >= SLOW_MS:
+        out.append(('slow_load', 'the page took %d ms to fetch from our crawler' % int(s['ms'])))
+    if s.get('bytes') is not None and int(s.get('bytes') or 0) >= HEAVY_BYTES:
+        out.append(('heavy_page', 'we read %d bytes before our read cap, so the page is at least that'
+                    % int(s['bytes'])))
     state, evidence = index_state(s)
     out.append((state, evidence))
     return out

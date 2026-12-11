@@ -315,7 +315,8 @@ function filterSnapshot(rows, state, flags) {
 // the rows behind one problem, or behind a grouping of several. Nothing here classifies a
 // site: a problem is either stored with its evidence or it is not shown.
 const PROBLEM_KEYS = ['placeholder', 'no_meta_desc', 'no_sitemap', 'no_h1', 'thin', 'no_https',
-  'no_title', 'index_allowed', 'index_blocked', 'index_unclear'];
+  'no_title', 'no_viewport', 'no_canonical', 'no_schema', 'slow_load', 'heavy_page',
+  'index_allowed', 'index_blocked', 'index_unclear'];
 const CSV_COLUMNS = ['problems', 'dot', 'legal_name', 'dba_name', 'city', 'state', 'zip', 'phone',
   'cell', 'email', 'email_kind', 'website', 'evidence', 'checked_at', 'is_placeholder',
   'stage', 'selected', 'selected_at', 'contacted_at', 'followup1_at', 'followup2_at', 'followup3_at',
