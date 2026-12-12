@@ -57,6 +57,11 @@ SOCIAL_HOSTS = {
 
 # ---------------------------------------------------------------- D1
 
+# Every D1 call adds Cloudflare's own meta.rows_read / rows_written, so a run reports what it
+# actually cost instead of what it was expected to cost.
+USAGE = {'queries': 0, 'rows_read': 0, 'rows_written': 0}
+
+
 def d1(sql, tries=3):
     body = json.dumps({'sql': sql}).encode()
     last = None
@@ -68,7 +73,12 @@ def d1(sql, tries=3):
                 out = json.load(r)
             if not out.get('success'):
                 raise RuntimeError('D1 error: ' + json.dumps(out.get('errors'))[:400])
-            return out['result'][0]['results'] if out['result'] else []
+            res = (out.get('result') or [{}])[0]
+            meta = res.get('meta') or {}
+            USAGE['queries'] += 1
+            USAGE['rows_read'] += int(meta.get('rows_read') or 0)
+            USAGE['rows_written'] += int(meta.get('rows_written') or 0)
+            return res.get('results') or []
         except urllib.error.HTTPError as e:
             text = e.read().decode()[:400]
             last = f'HTTP {e.code}: {text}'
@@ -560,6 +570,7 @@ def main():
     print('deferred dots: ' + ','.join(sorted(r['dot'] for r in kept)))
     summary = refresh_summary(now)
     print('summary row:', json.dumps(summary))
+    print('d1 usage (Cloudflare meta):', json.dumps(USAGE))
     print(f'total seconds: {round(time.time() - started, 1)}')
 
 
