@@ -1,0 +1,615 @@
+"""Daily feed for carrier-radar. Runs on GitHub Actions, no keys, no paid services.
+
+One run:
+  1. pull the last 7 days of registrations from the FMCSA census API (rolling window,
+     so rows that appear late with an older add_date are not lost),
+  2. ask D1 which of those DOT numbers are already enriched,
+  3. enrich only the new ones (domains, RDAP, site audit, socials, duplicate names),
+  4. write carriers, sites, domains and duplicates to D1, then refresh the counters row.
+
+The per-run cap means a busy week can leave rows unprocessed. Those DOT numbers are kept in
+the `deferred` table and enriched first on the next run, before the new window, so a row whose
+add_date ages out of the rolling window is never dropped silently.
+
+Environment: CF_TOKEN (D1 edit), CF_ACCOUNT, CF_D1.
+"""
+import difflib
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pipeline'))
+from normalize import candidates, email_kind, tokens  # noqa: E402
+from fetch import http, rdap, resolves, parse_site, robots, sitemap_count  # noqa: E402
+from problems import classify as classify_site, is_placeholder  # noqa: E402
+
+TOKEN = os.environ['CF_TOKEN']
+ACCOUNT = os.environ['CF_ACCOUNT']
+DATABASE = os.environ['CF_D1']
+D1_URL = f'https://api.cloudflare.com/client/v4/accounts/{ACCOUNT}/d1/database/{DATABASE}/query'
+
+CENSUS = 'https://data.transportation.gov/resource/az4n-8mr2.json'
+# Optional: a free Socrata app token lifts the shared per-IP throttle. Without it the
+# census pages share a pool with every anonymous caller, which is what produced the
+# 429 at offset 2000 on 14 Dec 2026.
+SOCRATA_APP_TOKEN = os.environ.get('SOCRATA_APP_TOKEN', '')
+FIELDS = ('dot_number,legal_name,dba_name,phy_city,phy_state,phy_zip,phone,cell_phone,'
+          'email_address,add_date,power_units,total_drivers,status_code')
+
+WINDOW_DAYS = 7
+MAX_PER_RUN = 1200          # safety valve: the rest is picked up by the next run
+RDAP_THREADS = 8
+PROBE_THREADS = 16
+DUPES_THREADS = 12
+MAX_CANDIDATES = 10
+DUPE_RATIO = 0.82
+
+SOCIAL_HOSTS = {
+    'facebook.com': 'facebook', 'fb.com': 'facebook',
+    'instagram.com': 'instagram',
+    'twitter.com': 'x', 'x.com': 'x',
+    'linkedin.com': 'linkedin',
+    'youtube.com': 'youtube', 'youtu.be': 'youtube',
+    'tiktok.com': 'tiktok',
+}
+
+
+# ---------------------------------------------------------------- D1
+
+# Every D1 call adds Cloudflare's own meta.rows_read / rows_written, so a run reports what it
+# actually cost instead of what it was expected to cost.
+USAGE = {'queries': 0, 'rows_read': 0, 'rows_written': 0}
+
+
+def d1(sql, tries=3):
+    body = json.dumps({'sql': sql}).encode()
+    last = None
+    for attempt in range(tries):
+        req = urllib.request.Request(D1_URL, data=body, method='POST', headers={
+            'Authorization': f'Bearer {TOKEN}', 'content-type': 'application/json'})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                out = json.load(r)
+            if not out.get('success'):
+                raise RuntimeError('D1 error: ' + json.dumps(out.get('errors'))[:400])
+            res = (out.get('result') or [{}])[0]
+            meta = res.get('meta') or {}
+            USAGE['queries'] += 1
+            USAGE['rows_read'] += int(meta.get('rows_read') or 0)
+            USAGE['rows_written'] += int(meta.get('rows_written') or 0)
+            return res.get('results') or []
+        except urllib.error.HTTPError as e:
+            text = e.read().decode()[:400]
+            last = f'HTTP {e.code}: {text}'
+            if 'row read limit' in text or 'exceeded' in text:
+                raise SystemExit('D1 quota: ' + text)   # never retry a quota error
+            time.sleep(1 + attempt)
+    raise RuntimeError('D1 failed: ' + str(last))
+
+
+def q(v):
+    if v is None:
+        return 'NULL'
+    return "'" + str(v).replace("'", "''") + "'"
+
+
+def chunks(seq, n):
+    for i in range(0, len(seq), n):
+        yield seq[i:i + n]
+
+
+# ---------------------------------------------------------------- source
+
+def census_window(cutoff):
+    """The rolling window. A throttled or failed page is retried with backoff and then raised:
+    on 2026-12-14 a 429 from the census API was read as an empty window and the run reported
+    '0 rows, nothing to enrich' when 2,072 rows were sitting in that window."""
+    out = []
+    offset = 0
+    while True:
+        params = {
+            '$select': FIELDS,
+            '$where': f"add_date >= '{cutoff}'",
+            '$order': 'add_date, dot_number',
+            '$limit': '1000',
+            '$offset': str(offset),
+        }
+        url = CENSUS + '?' + urllib.parse.urlencode(params)
+        if SOCRATA_APP_TOKEN:
+            url += '&$$app_token=' + urllib.parse.quote(SOCRATA_APP_TOKEN)
+        page, got = None, None
+        # A 429 here is an IP throttle, not an empty result: 14 Dec 2026 the third page was
+        # still 429 after five retries (~190 s), so wait much longer, honour Retry-After and
+        # pace the pages instead of firing them back to back.
+        if offset:
+            time.sleep(2)
+        for attempt in range(12):
+            got = http(url, timeout=60, maxbytes=8_000_000)
+            if got['status'] == 200:
+                try:
+                    data = json.loads(got['body'] or '[]')
+                except ValueError:
+                    data = None
+                if isinstance(data, list):
+                    page = data
+                    break
+            hdrs = {str(k).lower(): v for k, v in (got.get('headers') or {}).items()}
+            try:
+                retry_after = int(hdrs.get('retry-after') or 0)
+            except (TypeError, ValueError):
+                retry_after = 0
+            time.sleep(min(300, retry_after or 15 * (attempt + 1)))
+        if page is None:
+            raise RuntimeError(
+                f'census window fetch failed at offset {offset}: '
+                f'status {got.get("status") if got else "?"} {got.get("err", "") if got else ""}')
+        out.extend(page)
+        if len(page) < 1000:
+            break
+        offset += 1000
+        if offset > 20000:
+            break
+    return out
+
+
+def census_by_dot(dots):
+    """Fetch specific DOT numbers, including ones whose add_date has left the window.
+
+    A failed request is retried and then raised. Treating a throttled or failed page as "this DOT
+    no longer exists" would quietly drop carriers from the carryover cohort, which is the one
+    failure this table exists to prevent."""
+    out = []
+    for part in chunks(list(dots), 50):
+        quoted = ','.join("'" + str(d).replace("'", "''") + "'" for d in part)
+        params = {'$select': FIELDS, '$where': f'dot_number in({quoted})', '$limit': '1000'}
+        url = CENSUS + '?' + urllib.parse.urlencode(params)
+        page, got = None, None
+        for attempt in range(3):
+            got = http(url, timeout=60, maxbytes=8_000_000)
+            if got['status'] == 200:
+                try:
+                    data = json.loads(got['body'] or '[]')
+                except ValueError:
+                    data = None
+                if isinstance(data, list):
+                    page = data
+                    break
+            time.sleep(1.5 * (attempt + 1))
+        if page is None:
+            raise RuntimeError(
+                f'census lookup failed for a chunk of {len(part)} DOT numbers: '
+                f'status {got.get("status") if got else "?"} {got.get("err", "") if got else ""}')
+        out.extend(page)
+        time.sleep(0.3)
+    return out
+
+
+# ---------------------------------------------------------------- deferred cohort
+
+def ensure_deferred_table():
+    d1('CREATE TABLE IF NOT EXISTS deferred (dot TEXT PRIMARY KEY, add_date TEXT, '
+       'first_seen TEXT, attempts INTEGER NOT NULL DEFAULT 0)')
+    # lookups by DOT number alone, so a page view and the counters query read a handful of rows
+    d1('CREATE INDEX IF NOT EXISTS idx_domains_dot ON domains(dot)')
+    d1('CREATE INDEX IF NOT EXISTS idx_dupes_dot ON name_dupes(dot)')
+    d1('CREATE TABLE IF NOT EXISTS site_problems (dot TEXT NOT NULL, problem TEXT NOT NULL, '
+       'evidence TEXT NOT NULL, placeholder INTEGER NOT NULL DEFAULT 0, checked_at TEXT, '
+       'PRIMARY KEY (dot, problem))')
+    d1('CREATE INDEX IF NOT EXISTS idx_sp_problem ON site_problems(problem, dot)')
+    d1('CREATE TABLE IF NOT EXISTS problem_counts (problem TEXT PRIMARY KEY, sites INTEGER NOT NULL, '
+       'placeholders INTEGER NOT NULL DEFAULT 0, updated_at TEXT)')
+
+
+def read_deferred():
+    return d1('SELECT dot, add_date, attempts FROM deferred ORDER BY first_seen')
+
+
+def replace_deferred(rows):
+    d1('DELETE FROM deferred')
+    for part in chunks(rows, 50):
+        d1('INSERT OR REPLACE INTO deferred (dot, add_date, first_seen, attempts) VALUES ' + ','.join(
+            '(' + ','.join([q(str(r['dot'])), q(r.get('add_date') or ''),
+                            q(r.get('first_seen') or ''), str(int(r.get('attempts') or 0))]) + ')'
+            for r in part))
+
+
+def socials_in(html_text, final_url):
+    found = {}
+    low = html_text.lower()
+    for host, name in SOCIAL_HOSTS.items():
+        i = 0
+        while True:
+            i = low.find(host, i)
+            if i < 0:
+                break
+            start = low.rfind('http', max(0, i - 120), i)
+            if start >= 0:
+                end = low.find('"', i)
+                if end < 0:
+                    end = low.find("'", i)
+                if end > i:
+                    link = html_text[start:end].strip().rstrip('/')
+                    if len(link) < 200 and name not in found:
+                        found[name] = link
+            i += len(host)
+    return found
+
+
+# ---------------------------------------------------------------- enrichment
+
+def enrich(rows):
+    t0 = time.time()
+    for r in rows:
+        kind, dom = email_kind(r.get('email_address'))
+        r['email_kind'] = kind
+        r['email_domain'] = dom
+
+    # 1. domain candidates
+    jobs = []
+    for r in rows:
+        existing = r['email_domain'] if r['email_kind'] == 'own' else None
+        cands = candidates(r.get('legal_name'), r.get('dba_name'), existing)
+        if existing:
+            cands = [(existing, 'existing:email')] + [c for c in cands if c[0] != existing]
+        r['_cands'] = cands[:MAX_CANDIDATES]
+        for c, k in r['_cands']:
+            jobs.append((r['dot_number'], c if '.' in c else c + '.com', k))
+
+    def check(job):
+        dot, dom, kind = job
+        return (dot, dom, kind, rdap(dom))
+
+    with ThreadPoolExecutor(max_workers=RDAP_THREADS) as ex:
+        res = list(ex.map(check, jobs))
+    by = {}
+    for dot, dom, kind, st in res:
+        by.setdefault(dot, []).append({'domain': dom, 'kind': kind, 'rdap': st})
+    rdap_secs = time.time() - t0
+
+    for r in rows:
+        r['domains'] = by.get(r['dot_number'], [])
+
+    # 2. fetch the registered candidates, keep the one that is really this carrier
+    t1 = time.time()
+    to_probe = [(r['dot_number'], d['domain']) for r in rows for d in r['domains']
+                if d['rdap'] == 'registered']
+
+    def probe(job):
+        dot, dom = job
+        if not resolves(dom):
+            return (dot, dom, None)
+        got = http('https://' + dom, timeout=4)
+        if got['status'] == 0:
+            got = http('http://' + dom, timeout=4)
+        if got['status'] == 0:
+            return (dot, dom, None)
+        return (dot, dom, parse_site(got))
+
+    with ThreadPoolExecutor(max_workers=PROBE_THREADS) as ex:
+        probes = list(ex.map(probe, to_probe))
+    probe_secs = time.time() - t1
+    sites_by = {}
+    for dot, dom, site in probes:
+        sites_by[(dot, dom)] = site
+
+    for r in rows:
+        phones = ''.join(ch for ch in (r.get('phone') or '') + (r.get('cell_phone') or '') if ch.isdigit())
+        last7 = phones[-7:] if len(phones) >= 7 else ''
+        city = (r.get('phy_city') or '').upper()
+        name_toks = [t for t in tokens(r.get('legal_name')) if len(t) > 3]
+        best = None
+        for d in r['domains']:
+            s = sites_by.get((r['dot_number'], d['domain']))
+            if not s:
+                continue
+            txt = s['text'].upper()
+            hits = sum(1 for t in name_toks if t in txt)
+            phone_hit = bool(last7) and last7 in ''.join(ch for ch in s['text'] if ch.isdigit())
+            city_hit = bool(city) and city in txt
+            score = (2 if phone_hit else 0) + (1 if city_hit else 0) + min(hits, 2)
+            d['verified'] = score >= 2
+            d['score'] = score
+            if best is None or score > best[0]:
+                best = (score, d, s)
+        if best and best[1].get('verified'):
+            d, s = best[1], best[2]
+            base = 'https://' + d['domain']
+            rb = robots(base)
+            sm = sitemap_count(base)
+            blocked = ('noindex' in s['meta_robots']) or ('noindex' in s['x_robots']) or rb['disallow_all']
+            socials = socials_in(s['text'] + ' ' + s.get('title', ''), s['final_url'])
+            r['site'] = {
+                'domain': d['domain'], 'found_by': d['kind'], 'http': s['status'],
+                'final_url': s['final_url'], 'https': 1 if s['https'] else 0,
+                'title': s['title'], 'title_len': s['title_len'], 'meta_desc': s['meta_desc'],
+                'h1_count': s['h1_count'], 'words': s['words'],
+                'meta_robots': s['meta_robots'], 'x_robots': s['x_robots'],
+                'robots_http': rb['http'], 'robots_disallow_all': 1 if rb['disallow_all'] else 0,
+                'robots_sitemap': 1 if rb['sitemap'] else 0, 'sitemap_urls': sm[1],
+                'indexability': 'blocked' if blocked else 'allowed',
+                'index_reason': ('meta robots noindex' if 'noindex' in s['meta_robots']
+                                 else 'x-robots-tag noindex' if 'noindex' in s['x_robots']
+                                 else 'robots.txt disallow /' if rb['disallow_all']
+                                 else 'no blocking signal'),
+                'socials': ','.join(f'{k}:{v}' for k, v in socials.items()),
+                'viewport': 1 if s.get('viewport') else 0,
+                'canonical': 1 if s.get('canonical') else 0,
+                'jsonld': int(s.get('jsonld') or 0),
+                'wordpress': 1 if s.get('wordpress') else 0,
+                'bytes': int(s.get('bytes') or 0),
+                'ms': int(s.get('ms') or 0),
+            }
+        else:
+            r['site'] = None
+
+    # 3. duplicate names inside FMCSA
+    t2 = time.time()
+
+    def dupes(r):
+        toks = [t for t in tokens(r.get('legal_name')) if len(t) > 3]
+        if not toks:
+            return (r['dot_number'], [])
+        prefix = toks[0][:8]
+        url = (CENSUS + '?' + urllib.parse.urlencode({
+            '$select': 'dot_number,legal_name,phy_city,phy_state',
+            '$where': f"status_code='A' AND legal_name like '{prefix}%'",
+            '$limit': '400',
+        }))
+        got = http(url, timeout=25)
+        try:
+            cand = json.loads(got['body'])
+        except Exception:
+            return (r['dot_number'], [])
+        base = ' '.join(tokens(r.get('legal_name')))
+        out = []
+        for c in cand:
+            if str(c.get('dot_number')) == str(r['dot_number']):
+                continue
+            other = ' '.join(tokens(c.get('legal_name')))
+            ratio = difflib.SequenceMatcher(None, base, other).ratio()
+            if ratio >= DUPE_RATIO:
+                out.append({'dot': c.get('dot_number'), 'name': c.get('legal_name'),
+                            'city': c.get('phy_city'), 'state': c.get('phy_state'),
+                            'ratio': round(ratio, 3)})
+        out.sort(key=lambda x: -x['ratio'])
+        return (r['dot_number'], out)
+
+    with ThreadPoolExecutor(max_workers=DUPES_THREADS) as ex:
+        res = dict(ex.map(dupes, rows))
+    dupe_secs = time.time() - t2
+    for r in rows:
+        r['near_dupes'] = res.get(r['dot_number'], [])
+
+    return {
+        'rdap_checks': len(jobs), 'rdap_seconds': round(rdap_secs, 1),
+        'probes': len(to_probe), 'probe_seconds': round(probe_secs, 1),
+        'dupe_seconds': round(dupe_secs, 1),
+        'sites_found': sum(1 for r in rows if r.get('site')),
+        'with_socials': sum(1 for r in rows if (r.get('site') or {}).get('socials')),
+        'available': sum(1 for r in rows for d in r['domains'] if d['rdap'] == 'available'),
+        'with_dupes': sum(1 for r in rows if r.get('near_dupes')),
+    }
+
+
+# ---------------------------------------------------------------- writes
+
+def write(rows, now):
+    carriers, sites, domains, dupes = [], [], [], []
+    for r in rows:
+        dot = str(r['dot_number'])
+        carriers.append((dot, '(' + ','.join([
+            q(dot), q(r.get('legal_name') or ''), q(r.get('dba_name') or ''),
+            q(r.get('phy_city') or ''), q(r.get('phy_state') or ''), q(r.get('phy_zip') or ''),
+            q(r.get('phone') or ''), q(r.get('cell_phone') or ''), q((r.get('email_address') or '').strip().lower()),
+            q(r['email_kind']), q(r['email_domain']), q(r.get('add_date') or ''),
+            q(r.get('power_units') or ''), q(r.get('total_drivers') or ''), q(r.get('status_code') or ''),
+            q(now), q(now), q(now),
+        ]) + ')'))
+        s = r.get('site')
+        if s:
+            sites.append('(' + ','.join([
+                q(dot), q(s['domain']), q(s['found_by']), q(s['http']), q(s['final_url']),
+                q(s['https']), q(s['title']), q(s['title_len']), q(s['meta_desc']), q(s['h1_count']),
+                q(s['words']), q(s['meta_robots']), q(s['x_robots']), q(s['robots_http']),
+                q(s['robots_disallow_all']), q(s['robots_sitemap']), q(s['sitemap_urls']),
+                q(s['indexability']), q(s['index_reason']), q(now), q(s.get('socials') or ''),
+                q(s.get('viewport')), q(s.get('canonical')), q(s.get('jsonld')), q(s.get('wordpress')),
+                q(s.get('bytes')), q(s.get('ms')),
+            ]) + ')')
+        for d in r['domains']:
+            domains.append('(' + ','.join([q(dot), q(d['domain']), q(d['kind']), q(d['rdap']), q(now)]) + ')')
+        for n in r['near_dupes']:
+            dupes.append('(' + ','.join([q(dot), q(n['dot']), q(n['name']), q(n['city']),
+                                         q(n['state']), q(n['ratio'])]) + ')')
+
+    # carriers go last: a carrier row is what marks a DOT as enriched, so if a write fails part way
+    # (a D1 quota block, for example) the DOT stays unknown and the next run enriches it again
+    # instead of leaving it half-written with no domains or duplicates.
+    for part in chunks(sites, 20):
+        d1('INSERT OR REPLACE INTO sites (dot, domain, found_by, http, final_url, https, title, title_len, '
+           'meta_desc, h1_count, words, meta_robots, x_robots, robots_http, robots_disallow_all, '
+           'robots_sitemap, sitemap_urls, indexability, index_reason, checked_at, socials, viewport, '
+           'canonical, jsonld, wordpress, bytes, ms) VALUES '
+           + ','.join(part))
+    for part in chunks(domains, 60):
+        d1('INSERT OR REPLACE INTO domains (dot, domain, kind, rdap, checked_at) VALUES ' + ','.join(part))
+    for part in chunks(dupes, 60):
+        d1('INSERT OR REPLACE INTO name_dupes (dot, other_dot, other_name, other_city, other_state, ratio) '
+           'VALUES ' + ','.join(part))
+    for part in chunks(carriers, 25):
+        d1('INSERT OR REPLACE INTO carriers (dot, legal_name, dba_name, city, state, zip, phone, cell, '
+           'email, email_kind, email_domain, add_date, power_units, drivers, status_code, first_seen, '
+           'updated_at, enriched_at) VALUES ' + ','.join(v for _, v in part))
+        # Publish this batch as it lands: a carrier row is what makes a DOT real, so its problem
+        # rows and the counters that go with them are written right after it. A long run then
+        # fills the panel in batches instead of holding everything until the last carrier, and a
+        # DOT with no carrier row is never visible in a category.
+        rebuild_problems([d for d, _ in part], now)
+    return {'carrier_rows': len(carriers), 'site_rows': len(sites),
+            'domain_rows': len(domains), 'dupe_rows': len(dupes)}
+
+
+SITE_COLS = ('dot, title, meta_desc, words, h1_count, indexability, index_reason, meta_robots, '
+             'x_robots, robots_http, robots_disallow_all, robots_sitemap, sitemap_urls, https, '
+             'final_url, domain, checked_at, viewport, canonical, jsonld, wordpress, bytes, ms')
+
+
+def site_rows(dots=None):
+    """The stored audit of every site, or of the given DOT numbers, read in keyset pages."""
+    out = []
+    if dots is None:
+        after = ''
+        while True:
+            part = d1('SELECT %s FROM sites WHERE domain IS NOT NULL AND dot > %s '
+                      'ORDER BY dot LIMIT 1000' % (SITE_COLS, q(after)))
+            out.extend(part)
+            if len(part) < 1000:
+                return out
+            after = part[-1]['dot']
+    for part in chunks(sorted(set(dots)), 200):
+        out.extend(d1('SELECT %s FROM sites WHERE domain IS NOT NULL AND dot IN (%s)'
+                      % (SITE_COLS, ','.join(q(d) for d in part))))
+    return out
+
+
+def rebuild_problems(dots, now):
+    """Recompute the shared site problems for the given DOT numbers (all sites when None).
+
+    Nothing is fetched again: every problem is derived from columns the audit already wrote,
+    so this is a read of the sites table plus the problem rows it replaces. The counters the
+    dashboard reads are recomputed from site_problems itself, so a count can never disagree
+    with the list behind it."""
+    rows = site_rows(dots)
+    if dots is None:
+        d1('DELETE FROM site_problems')
+    else:
+        for part in chunks(sorted(set(dots)), 200):
+            d1('DELETE FROM site_problems WHERE dot IN (%s)' % ','.join(q(d) for d in part))
+    ins = []
+    for s in rows:
+        ph = 1 if is_placeholder(s.get('title')) else 0
+        for problem, evidence in classify_site(s):
+            ins.append('(' + ','.join([q(s['dot']), q(problem), q(evidence), str(ph),
+                                       q(s.get('checked_at') or '')]) + ')')
+    for part in chunks(ins, 40):
+        d1('INSERT OR REPLACE INTO site_problems (dot, problem, evidence, placeholder, checked_at) '
+           'VALUES ' + ','.join(part))
+    agg = d1('SELECT problem, COUNT(*) AS n, SUM(placeholder) AS ph FROM site_problems '
+             'GROUP BY problem')
+    d1('DELETE FROM problem_counts')
+    if agg:
+        d1('INSERT OR REPLACE INTO problem_counts (problem, sites, placeholders, updated_at) VALUES '
+           + ','.join('(' + ','.join([q(a['problem']), str(int(a['n'] or 0)),
+                                      str(int(a['ph'] or 0)), q(now)]) + ')' for a in agg))
+    return {'sites_classified': len(rows), 'problem_rows': len(ins), 'problems': len(agg)}
+
+
+def refresh_summary(now):
+    """One row the Worker can read instead of counting the table on every page view."""
+    row = d1("""SELECT
+        (SELECT COUNT(*) FROM carriers) AS carriers,
+        (SELECT COUNT(*) FROM sites WHERE domain IS NOT NULL) AS with_site,
+        (SELECT COUNT(*) FROM carriers WHERE email_kind = 'free') AS free_email,
+        (SELECT COUNT(DISTINCT dot) FROM domains WHERE rdap = 'available') AS available_domains,
+        (SELECT COUNT(DISTINCT dot) FROM name_dupes) AS with_dupes,
+        (SELECT COUNT(*) FROM sites WHERE indexability = 'blocked') AS blocked,
+        (SELECT COUNT(*) FROM sites WHERE socials IS NOT NULL AND socials <> '') AS with_socials,
+        (SELECT group_concat(DISTINCT state) FROM carriers) AS states""")[0]
+    d1("""INSERT OR REPLACE INTO summary (id, carriers, with_site, free_email, available_domains,
+        with_dupes, blocked, with_socials, states, updated_at) VALUES (1, {c}, {s}, {f}, {a}, {d}, {b}, {so}, {st}, {now})""".format(
+        c=int(row['carriers'] or 0), s=int(row['with_site'] or 0), f=int(row['free_email'] or 0),
+        a=int(row['available_domains'] or 0), d=int(row['with_dupes'] or 0), b=int(row['blocked'] or 0),
+        so=int(row['with_socials'] or 0), st=q(row['states'] or ''), now=q(now)))
+    return row
+
+
+def main():
+    started = time.time()
+    limit = None
+    for i, a in enumerate(sys.argv):
+        if a == '--limit' and i + 1 < len(sys.argv):
+            limit = int(sys.argv[i + 1])
+    now = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+    cutoff = time.strftime('%Y%m%d', time.gmtime(time.time() - WINDOW_DAYS * 86400))
+
+    ensure_deferred_table()
+    deferred = {str(r['dot']): {'dot': str(r['dot']), 'add_date': r.get('add_date') or '',
+                                'first_seen': r.get('first_seen') or now,
+                                'attempts': int(r.get('attempts') or 0)}
+                for r in read_deferred()}
+    deferred_known = set()
+    for part in chunks(list(deferred.keys()), 200):
+        if not part:
+            continue
+        deferred_known |= {str(r['dot']) for r in d1(
+            'SELECT dot FROM carriers WHERE enriched_at IS NOT NULL AND dot IN ('
+            + ','.join(q(d) for d in part) + ')')}
+
+    window = census_window(cutoff)
+    print(f'window since {cutoff}: {len(window)} rows')
+
+    known = {str(r['dot']) for r in d1(
+        f"SELECT dot FROM carriers WHERE enriched_at IS NOT NULL AND add_date >= '{cutoff}'")}
+    if not window and known:
+        raise RuntimeError(
+            f'window is empty but D1 already holds {len(known)} enriched rows for it: '
+            'the source answered with nothing, which is a fetch problem, not a quiet day')
+
+    # the carried-over cohort goes first, before anything from the new window
+    carried, missing = [], []
+    if deferred:
+        found = {str(r['dot_number']): r for r in census_by_dot(deferred.keys())}
+        for dot, rec in deferred.items():
+            if dot in deferred_known or dot in known:
+                continue                      # already enriched by an earlier run
+            if dot in found:
+                carried.append(found[dot])
+            else:
+                rec['attempts'] += 1
+                missing.append(rec)
+
+    carried_dots = {str(r['dot_number']) for r in carried}
+    fresh = [r for r in window
+             if str(r.get('dot_number')) not in known
+             and str(r.get('dot_number')) not in carried_dots
+             and str(r.get('dot_number')) not in deferred]
+    candidates = carried + fresh
+    todo = candidates[:limit or MAX_PER_RUN]
+    todo_dots = {str(r['dot_number']) for r in todo}
+    print(f'deferred in: {len(deferred)} (fetched {len(carried)}, not in census {len(missing)}) '
+          f'| already enriched in window: {len(known)} | new in window: {len(fresh)} '
+          f'| to enrich now: {len(todo)}')
+
+    if todo:
+        stats = enrich(todo)
+        print('enrichment:', json.dumps(stats))
+        wrote = write(todo, now)
+        print('writes:', json.dumps(wrote))
+
+
+    # what is left becomes exactly next run's carried-over cohort
+    kept = []
+    for r in candidates:
+        dot = str(r['dot_number'])
+        if dot in todo_dots:
+            continue
+        kept.append(deferred.get(dot) or {'dot': dot, 'add_date': r.get('add_date') or '',
+                                          'first_seen': now, 'attempts': 0})
+    dropped = [m for m in missing if m['attempts'] >= 3]
+    kept.extend(m for m in missing if m['attempts'] < 3)
+    replace_deferred(kept)
+    print(f'deferred out: {len(kept)} | dropped (absent from census after 3 runs): {len(dropped)}')
+    print('deferred dots: ' + ','.join(sorted(r['dot'] for r in kept)))
+    summary = refresh_summary(now)
+    print('summary row:', json.dumps(summary))
+    print('d1 usage (Cloudflare meta):', json.dumps(USAGE))
+    print(f'total seconds: {round(time.time() - started, 1)}')
+
+
+if __name__ == '__main__':
+    main()

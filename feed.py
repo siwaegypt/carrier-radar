@@ -34,6 +34,10 @@ DATABASE = os.environ['CF_D1']
 D1_URL = f'https://api.cloudflare.com/client/v4/accounts/{ACCOUNT}/d1/database/{DATABASE}/query'
 
 CENSUS = 'https://data.transportation.gov/resource/az4n-8mr2.json'
+# Optional: a free Socrata app token lifts the shared per-IP throttle. Without it the
+# census pages share a pool with every anonymous caller, which is what produced the
+# 429 at offset 2000 on 14 Dec 2026.
+SOCRATA_APP_TOKEN = os.environ.get('SOCRATA_APP_TOKEN', '')
 FIELDS = ('dot_number,legal_name,dba_name,phy_city,phy_state,phy_zip,phone,cell_phone,'
           'email_address,add_date,power_units,total_drivers,status_code')
 
@@ -116,8 +120,15 @@ def census_window(cutoff):
             '$offset': str(offset),
         }
         url = CENSUS + '?' + urllib.parse.urlencode(params)
+        if SOCRATA_APP_TOKEN:
+            url += '&$$app_token=' + urllib.parse.quote(SOCRATA_APP_TOKEN)
         page, got = None, None
-        for attempt in range(5):
+        # A 429 here is an IP throttle, not an empty result: 14 Dec 2026 the third page was
+        # still 429 after five retries (~190 s), so wait much longer, honour Retry-After and
+        # pace the pages instead of firing them back to back.
+        if offset:
+            time.sleep(2)
+        for attempt in range(12):
             got = http(url, timeout=60, maxbytes=8_000_000)
             if got['status'] == 200:
                 try:
@@ -127,7 +138,12 @@ def census_window(cutoff):
                 if isinstance(data, list):
                     page = data
                     break
-            time.sleep(min(60, 5 * (attempt + 1) ** 2))
+            hdrs = {str(k).lower(): v for k, v in (got.get('headers') or {}).items()}
+            try:
+                retry_after = int(hdrs.get('retry-after') or 0)
+            except (TypeError, ValueError):
+                retry_after = 0
+            time.sleep(min(300, retry_after or 15 * (attempt + 1)))
         if page is None:
             raise RuntimeError(
                 f'census window fetch failed at offset {offset}: '
