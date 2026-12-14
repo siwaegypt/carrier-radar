@@ -573,6 +573,7 @@ const WATCHDOG_FROM_UTC = 13;  // 13:00 UTC, an hour after the 12:00 primary.
 // delay; a genuinely dropped day is still dispatched. On 13 Dec 2026 a delayed scheduled run
 // and a 09:00 dispatch both fired, so the slack is deliberate rather than tight.
 const BUSY = ['queued', 'in_progress', 'requested', 'waiting', 'pending'];
+const MAX_RUNS_PER_DAY = 3;   // a failed day gets retried, but not forever
 
 function ghHeaders(env) {
   return {
@@ -595,10 +596,12 @@ async function feedWatchdog(env, opts = {}) {
   if (!listRes.ok) return { skipped: 'github-error', status: listRes.status, day };
   const runs = (await listRes.json()).workflow_runs || [];
   if (runs.some((r) => BUSY.includes(r.status))) return { skipped: 'run-active', day };
-  const doneToday = runs.some(
-    (r) => r.status === 'completed' && String(r.run_started_at || '').slice(0, 10) === day,
-  );
-  if (doneToday && !opts.ignoreDoneToday) return { skipped: 'already-ran-today', day };
+  const today = runs.filter((r) => String(r.run_started_at || '').slice(0, 10) === day);
+  // A run that FAILED is not a day covered: on 2026-12-14 the day's run died on a census 429 and
+  // the feed had nothing to enrich, which is exactly the case worth retrying.
+  const succeeded = today.some((r) => r.status === 'completed' && r.conclusion === 'success');
+  if (succeeded && !opts.ignoreDoneToday) return { skipped: 'already-ran-today', day };
+  if (today.length >= MAX_RUNS_PER_DAY) return { skipped: 'daily-cap', day, runsToday: today.length };
   const disp = await fetch(
     `https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`,
     { method: 'POST', headers: ghHeaders(env), body: JSON.stringify({ ref: 'main' }) },
