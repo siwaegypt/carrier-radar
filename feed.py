@@ -181,6 +181,50 @@ def ensure_deferred_table():
     # lookups by DOT number alone, so a page view and the counters query read a handful of rows
     d1('CREATE INDEX IF NOT EXISTS idx_domains_dot ON domains(dot)')
     d1('CREATE INDEX IF NOT EXISTS idx_dupes_dot ON name_dupes(dot)')
+    d1('CREATE TABLE IF NOT EXISTS dupe_pending (dot TEXT PRIMARY KEY, legal_name TEXT, '
+       'attempts INTEGER NOT NULL DEFAULT 0, first_seen TEXT)')
+
+
+def queue_failed_dupes(failed, now):
+    if not failed:
+        return
+    for part in chunks(failed, 50):
+        d1('INSERT INTO dupe_pending (dot, legal_name, attempts, first_seen) VALUES ' + ','.join(
+            '(' + ','.join([q(d), q(n), '1', q(now)]) + ')' for d, n in part)
+           + ' ON CONFLICT(dot) DO UPDATE SET attempts = dupe_pending.attempts + 1, '
+             'legal_name = excluded.legal_name')
+
+
+def recheck_pending_dupes(now, cap=400):
+    """Re-run the duplicate check for DOT numbers whose lookup failed on an earlier run."""
+    pending = d1('SELECT dot, legal_name, attempts FROM dupe_pending LIMIT %d' % cap)
+    if not pending:
+        return {'pending': 0, 'recovered': 0, 'still_failing': 0, 'abandoned': 0}
+    recovered, still, abandon = [], [], []
+    for row in pending:
+        name = row.get('legal_name') or ''
+        out = dupe_lookup(str(row['dot']), name)
+        if out is None:
+            (abandon if int(row.get('attempts') or 0) >= 3 else still).append(row)
+        else:
+            recovered.append((str(row['dot']), out))
+    rows = []
+    for dot, out in recovered:
+        for n in out:
+            rows.append('(' + ','.join([q(dot), q(n['dot']), q(n['name']), q(n['city']),
+                                        q(n['state']), q(n['ratio'])]) + ')')
+    for part in chunks(rows, 60):
+        d1('INSERT OR REPLACE INTO name_dupes (dot, other_dot, other_name, other_city, other_state, '
+           'ratio) VALUES ' + ','.join(part))
+    for part in chunks([r['dot'] for r, _ in recovered], 100):
+        d1('DELETE FROM dupe_pending WHERE dot IN (' + ','.join(q(d) for d in part) + ')')
+    for row in abandon:
+        d1('DELETE FROM dupe_pending WHERE dot = ' + q(str(row['dot'])))
+    for part in chunks([str(r['dot']) for r in still], 100):
+        d1('UPDATE dupe_pending SET attempts = attempts + 1 WHERE dot IN ('
+           + ','.join(q(d) for d in part) + ')')
+    return {'pending': len(pending), 'recovered': len(recovered),
+            'still_failing': len(still), 'abandoned': len(abandon)}
     d1('CREATE TABLE IF NOT EXISTS site_problems (dot TEXT NOT NULL, problem TEXT NOT NULL, '
        'evidence TEXT NOT NULL, placeholder INTEGER NOT NULL DEFAULT 0, checked_at TEXT, '
        'PRIMARY KEY (dot, problem))')
@@ -225,6 +269,49 @@ def socials_in(html_text, final_url):
 
 
 # ---------------------------------------------------------------- enrichment
+
+def dupe_lookup(dot, legal_name):
+    """Near-duplicate names for one carrier, or None when the lookup itself failed.
+
+    None is not an empty list: a throttled census request used to look like "no duplicates",
+    which quietly cost the check on part of a batch on 2026-12-14."""
+    toks = [t for t in tokens(legal_name) if len(t) > 3]
+    if not toks:
+        return []
+    prefix = toks[0][:8]
+    url = (CENSUS + '?' + urllib.parse.urlencode({
+        '$select': 'dot_number,legal_name,phy_city,phy_state',
+        '$where': f"status_code='A' AND legal_name like '{prefix}%'",
+        '$limit': '400',
+    }))
+    cand = None
+    for attempt in range(3):
+        got = http(url, timeout=25)
+        if got['status'] == 200:
+            try:
+                data = json.loads(got['body'] or '[]')
+            except ValueError:
+                data = None
+            if isinstance(data, list):
+                cand = data
+                break
+        time.sleep(1.5 * (attempt + 1))
+    if cand is None:
+        return None
+    base = ' '.join(tokens(legal_name))
+    out = []
+    for c in cand:
+        if str(c.get('dot_number')) == str(dot):
+            continue
+        other = ' '.join(tokens(c.get('legal_name')))
+        ratio = difflib.SequenceMatcher(None, base, other).ratio()
+        if ratio >= DUPE_RATIO:
+            out.append({'dot': c.get('dot_number'), 'name': c.get('legal_name'),
+                        'city': c.get('phy_city'), 'state': c.get('phy_state'),
+                        'ratio': round(ratio, 3)})
+    out.sort(key=lambda x: -x['ratio'])
+    return out
+
 
 def enrich(rows):
     t0 = time.time()
@@ -335,39 +422,19 @@ def enrich(rows):
     t2 = time.time()
 
     def dupes(r):
-        toks = [t for t in tokens(r.get('legal_name')) if len(t) > 3]
-        if not toks:
-            return (r['dot_number'], [])
-        prefix = toks[0][:8]
-        url = (CENSUS + '?' + urllib.parse.urlencode({
-            '$select': 'dot_number,legal_name,phy_city,phy_state',
-            '$where': f"status_code='A' AND legal_name like '{prefix}%'",
-            '$limit': '400',
-        }))
-        got = http(url, timeout=25)
-        try:
-            cand = json.loads(got['body'])
-        except Exception:
-            return (r['dot_number'], [])
-        base = ' '.join(tokens(r.get('legal_name')))
-        out = []
-        for c in cand:
-            if str(c.get('dot_number')) == str(r['dot_number']):
-                continue
-            other = ' '.join(tokens(c.get('legal_name')))
-            ratio = difflib.SequenceMatcher(None, base, other).ratio()
-            if ratio >= DUPE_RATIO:
-                out.append({'dot': c.get('dot_number'), 'name': c.get('legal_name'),
-                            'city': c.get('phy_city'), 'state': c.get('phy_state'),
-                            'ratio': round(ratio, 3)})
-        out.sort(key=lambda x: -x['ratio'])
-        return (r['dot_number'], out)
+        return (r['dot_number'], dupe_lookup(str(r['dot_number']), r.get('legal_name') or ''))
 
     with ThreadPoolExecutor(max_workers=DUPES_THREADS) as ex:
         res = dict(ex.map(dupes, rows))
     dupe_secs = time.time() - t2
+    failed_dupes = []
     for r in rows:
-        r['near_dupes'] = res.get(r['dot_number'], [])
+        got = res.get(r['dot_number'])
+        if got is None:
+            r['near_dupes'] = []
+            failed_dupes.append((str(r['dot_number']), r.get('legal_name') or ''))
+        else:
+            r['near_dupes'] = got
 
     return {
         'rdap_checks': len(jobs), 'rdap_seconds': round(rdap_secs, 1),
@@ -377,7 +444,8 @@ def enrich(rows):
         'with_socials': sum(1 for r in rows if (r.get('site') or {}).get('socials')),
         'available': sum(1 for r in rows for d in r['domains'] if d['rdap'] == 'available'),
         'with_dupes': sum(1 for r in rows if r.get('near_dupes')),
-    }
+        'dupe_lookups_failed': len(failed_dupes),
+    }, failed_dupes
 
 
 # ---------------------------------------------------------------- writes
@@ -570,9 +638,10 @@ def main():
           f'| to enrich now: {len(todo)}')
 
     if todo:
-        stats = enrich(todo)
+        stats, failed_dupes = enrich(todo)
         print('enrichment:', json.dumps(stats))
         wrote = write(todo, now)
+        queue_failed_dupes(failed_dupes, now)
         print('writes:', json.dumps(wrote))
 
 
@@ -591,6 +660,10 @@ def main():
     print('deferred dots: ' + ','.join(sorted(r['dot'] for r in kept)))
     summary = refresh_summary(now)
     print('summary row:', json.dumps(summary))
+    try:
+        print('dupe re-check:', json.dumps(recheck_pending_dupes(now)))
+    except Exception as e:  # noqa: BLE001
+        print('dupe re-check failed:', repr(e)[:200])
     print('d1 usage (Cloudflare meta):', json.dumps(USAGE))
     print(f'total seconds: {round(time.time() - started, 1)}')
 

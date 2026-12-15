@@ -567,11 +567,11 @@ async function sourceState(env) {
 // Never dispatch over a queued, running or already-completed run, so there is one writer.
 const REPO = 'siwaegypt/carrier-radar';
 const WORKFLOW = 'ingest.yml';
-const WATCHDOG_FROM_UTC = 13;  // 13:00 UTC, an hour after the 12:00 primary.
+const WATCHDOG_FROM_UTC = 15;  // 15:00 UTC, three hours after the 12:00 primary.
 // The primary moved to 12:00 UTC because the census publishes between 07:00 and 09:00 UTC and
-// the old 07:30 run usually read the previous file. An hour of slack covers GitHub's usual
-// delay; a genuinely dropped day is still dispatched. On 13 Dec 2026 a delayed scheduled run
-// and a 09:00 dispatch both fired, so the slack is deliberate rather than tight.
+// the old 07:30 run usually read the previous file. Three hours of slack: this repo's scheduled
+// runs have landed 77 to 105 minutes late (12 Dec 08:57, 13 Dec 09:15, 14 Dec 13:35, 15 Dec
+// 13:17), so a 13:00 threshold doubled up twice. A genuinely dropped day is still dispatched.
 const BUSY = ['queued', 'in_progress', 'requested', 'waiting', 'pending'];
 const MAX_RUNS_PER_DAY = 3;   // a failed day gets retried, but not forever
 
