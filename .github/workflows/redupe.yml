@@ -1,0 +1,25 @@
+name: re-dupe one date
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'enriched_at date, yyyy-mm-dd'
+        required: true
+        default: '2026-12-14'
+
+jobs:
+  redupe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Re-run the duplicate check
+        env:
+          CF_TOKEN: ${{ secrets.CF_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CF_ACCOUNT }}
+          CF_D1: ${{ secrets.CF_D1 }}
+        run: python tools/rededupe.py --date "${{ inputs.date }}"
