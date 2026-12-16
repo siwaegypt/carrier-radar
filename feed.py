@@ -117,7 +117,9 @@ def census_window(cutoff):
         }
         url = CENSUS + '?' + urllib.parse.urlencode(params)
         page, got = None, None
-        for attempt in range(5):
+        # The source throttles after a couple of pages: on 15 and 16 Dec the third page came
+        # back 429. Wait it out for up to about twenty minutes rather than failing the day.
+        for attempt in range(8):
             got = http(url, timeout=60, maxbytes=8_000_000)
             if got['status'] == 200:
                 try:
@@ -127,7 +129,7 @@ def census_window(cutoff):
                 if isinstance(data, list):
                     page = data
                     break
-            time.sleep(min(60, 5 * (attempt + 1) ** 2))
+            time.sleep(min(300, 10 * (2 ** attempt)))
         if page is None:
             raise RuntimeError(
                 f'census window fetch failed at offset {offset}: '
@@ -138,6 +140,7 @@ def census_window(cutoff):
         offset += 1000
         if offset > 20000:
             break
+        time.sleep(1.5)   # gentle paging: a burst of pages is what trips the limit
     return out
 
 
