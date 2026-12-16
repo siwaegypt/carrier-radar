@@ -3,12 +3,15 @@ import json, socket, urllib.request, urllib.error, re, html
 
 UA = 'carrier-radar/0.1 (free carrier audit; respectful crawler)'
 
-def http(url, timeout=15, maxbytes=400000):
+def http(url, timeout=15, maxbytes=400000, headers=None):
     """One request. `ms` is the wall time to first byte plus the body read, and `bytes` the
     bytes actually read (capped at maxbytes), so a page's weight and speed are measured rather
     than guessed."""
     t0 = _time.monotonic()
-    req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,*/*'})
+    hdrs = {'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,*/*'}
+    if headers:
+        hdrs.update(headers)
+    req = urllib.request.Request(url, headers=hdrs)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             raw = r.read(maxbytes)

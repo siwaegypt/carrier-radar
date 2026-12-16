@@ -41,12 +41,12 @@ PROXY = (os.environ.get('FEED_PROXY_URL') or '').rstrip('/')
 PROXY_TOKEN = os.environ.get('FEED_TOKEN') or ''
 
 
-def window_request(cutoff, limit, offset=0):
-    if PROXY:
+def window_request(cutoff, limit, offset=0, proxy=True):
+    if PROXY and proxy:
         q = f'{PROXY}/api/census?cutoff={cutoff}&limit={limit}'
         if offset:
             q += f'&offset={offset}'
-        return q, {'x-feed-token': PROXY_TOKEN}
+        return q, {'x-feed-token': PROXY_TOKEN, 'Accept': 'application/json'}
     params = {'$select': FIELDS, '$where': f"add_date >= '{cutoff}'", '$order': 'add_date, dot_number',
               '$limit': str(limit)}
     if offset:
@@ -153,30 +153,44 @@ def census_window(cutoff):
     seven-day window (about 2,600 rows) in a single response, which is one request instead of
     three. Blocks clear in seconds, so the retries are short rather than exponential.
     """
-    url, headers = window_request(cutoff, WINDOW_LIMIT)
-    page, got = None, None
-    for attempt in range(6):
-        got = http(url, timeout=120, maxbytes=32_000_000, headers=headers)
-        if got['status'] == 200:
-            try:
-                data = json.loads(got['body'] or '[]')
-            except ValueError:
-                data = None
-            if isinstance(data, list):
-                page = data
-                break
-        time.sleep(min(45, 8 * (attempt + 1)))
+    # Proxy first, then the source directly. A proxy fault (its own 5xx, a bad secret, a
+    # Cloudflare egress block) must not fail a run while the source itself is answering, and a
+    # direct fault must not fail it while the proxy is. Which one served is written to the status
+    # trail; if both refuse, the run still fails loudly rather than reading a refusal as an
+    # empty day.
+    page, got, served = None, None, None
+    for use_proxy in ([True, False] if PROXY else [False]):
+        for attempt in range(6 if use_proxy else 3):
+            url, headers = window_request(cutoff, WINDOW_LIMIT, proxy=use_proxy)
+            got = http(url, timeout=120, maxbytes=32_000_000, headers=headers)
+            if got['status'] == 200:
+                try:
+                    data = json.loads(got['body'] or '[]')
+                except ValueError:
+                    data = None
+                if isinstance(data, list):
+                    page = data
+                    served = 'proxy' if use_proxy else 'direct'
+                    break
+            time.sleep(min(45, 8 * (attempt + 1)))
+        if page is not None:
+            break
+        if use_proxy:
+            status('census_proxy_failed', fallback='direct',
+                   status=(got or {}).get('status'), err=(got or {}).get('err'))
     if page is None:
         raise RuntimeError(
             f'census window fetch failed: status {got.get("status") if got else "?"} '
             f'{got.get("err", "") if got else ""}')
+    print(f'census window served by {served}: {len(page)} rows', flush=True)
+    status('census_window_served', via=served, rows=len(page))
     if len(page) < WINDOW_LIMIT:
         return page
     # more rows than one response can carry: page the remainder
     out = list(page)
     offset = WINDOW_LIMIT
     while True:
-        url, headers = window_request(cutoff, WINDOW_LIMIT, offset)
+        url, headers = window_request(cutoff, WINDOW_LIMIT, offset, proxy=(served == 'proxy'))
         got = http(url, timeout=120, maxbytes=32_000_000, headers=headers)
         if got['status'] != 200:
             raise RuntimeError(f'census window page at offset {offset}: status {got["status"]}')
