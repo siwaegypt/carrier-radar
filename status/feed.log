@@ -2,3 +2,4 @@
 2026-12-16T23:17:51Z window_start {"cutoff": "20261209"}
 2026-12-16T23:21:34Z window_start {"cutoff": "20261209"}
 2026-12-16T23:21:37Z census_window_served {"via": "proxy", "rows": 2200}
+2026-12-16T23:21:38Z window_done {"cutoff": "20261209", "rows": 2200}
