@@ -91,7 +91,7 @@ def parse_site(r):
     }
 
 def robots(base):
-    r = http(base.rstrip('/') + '/robots.txt', timeout=12, maxbytes=60000)
+    r = http(base.rstrip('/') + '/robots.txt', timeout=5, maxbytes=60000)
     txt = r['body'] or ''
     blocked_all = False
     cur = None
@@ -106,5 +106,5 @@ def robots(base):
             'sitemap': bool(re.search(r'(?mi)^sitemap:', txt)), 'len': len(txt)}
 
 def sitemap_count(base):
-    r = http(base.rstrip('/') + '/sitemap.xml', timeout=12, maxbytes=200000)
+    r = http(base.rstrip('/') + '/sitemap.xml', timeout=5, maxbytes=200000)
     return r['status'], len(re.findall(r'<loc>', r['body'] or ''))

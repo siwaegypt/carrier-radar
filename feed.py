@@ -346,6 +346,7 @@ def enrich(rows):
         dot, dom, kind = job
         return (dot, dom, kind, rdap(dom))
 
+    print(f'rdap: {len(jobs)} checks queued', flush=True)
     with ThreadPoolExecutor(max_workers=RDAP_THREADS) as ex:
         res = list(ex.map(check, jobs))
     by = {}
@@ -372,6 +373,7 @@ def enrich(rows):
             return (dot, dom, None)
         return (dot, dom, parse_site(got))
 
+    print(f'site probes: {len(to_probe)} queued', flush=True)
     with ThreadPoolExecutor(max_workers=PROBE_THREADS) as ex:
         probes = list(ex.map(probe, to_probe))
     probe_secs = time.time() - t1
@@ -399,35 +401,52 @@ def enrich(rows):
             if best is None or score > best[0]:
                 best = (score, d, s)
         if best and best[1].get('verified'):
-            d, s = best[1], best[2]
-            base = 'https://' + d['domain']
-            rb = robots(base)
-            sm = sitemap_count(base)
-            blocked = ('noindex' in s['meta_robots']) or ('noindex' in s['x_robots']) or rb['disallow_all']
-            socials = socials_in(s['text'] + ' ' + s.get('title', ''), s['final_url'])
-            r['site'] = {
-                'domain': d['domain'], 'found_by': d['kind'], 'http': s['status'],
-                'final_url': s['final_url'], 'https': 1 if s['https'] else 0,
-                'title': s['title'], 'title_len': s['title_len'], 'meta_desc': s['meta_desc'],
-                'h1_count': s['h1_count'], 'words': s['words'],
-                'meta_robots': s['meta_robots'], 'x_robots': s['x_robots'],
-                'robots_http': rb['http'], 'robots_disallow_all': 1 if rb['disallow_all'] else 0,
-                'robots_sitemap': 1 if rb['sitemap'] else 0, 'sitemap_urls': sm[1],
-                'indexability': 'blocked' if blocked else 'allowed',
-                'index_reason': ('meta robots noindex' if 'noindex' in s['meta_robots']
-                                 else 'x-robots-tag noindex' if 'noindex' in s['x_robots']
-                                 else 'robots.txt disallow /' if rb['disallow_all']
-                                 else 'no blocking signal'),
-                'socials': ','.join(f'{k}:{v}' for k, v in socials.items()),
-                'viewport': 1 if s.get('viewport') else 0,
-                'canonical': 1 if s.get('canonical') else 0,
-                'jsonld': int(s.get('jsonld') or 0),
-                'wordpress': 1 if s.get('wordpress') else 0,
-                'bytes': int(s.get('bytes') or 0),
-                'ms': int(s.get('ms') or 0),
-            }
+            r['_site'] = (best[1], best[2])
         else:
+            r['_site'] = None
             r['site'] = None
+
+    # robots.txt and sitemap.xml for every chosen site, in parallel. Done one site at a time
+    # this was the whole run: on 16 Dec 155 sites at up to 24 seconds each held the step for
+    # over an hour before anything was written.
+    def audit(item):
+        dot, d = item
+        base = 'https://' + d['domain']
+        return (dot, robots(base), sitemap_count(base))
+
+    chosen = [(r['dot_number'], r['_site'][0]) for r in rows if r.get('_site')]
+    with ThreadPoolExecutor(max_workers=PROBE_THREADS) as ex:
+        audited = {dot: (rb, sm) for dot, rb, sm in ex.map(audit, chosen)}
+    print(f'site audit: {len(chosen)} sites in {round(time.time() - t1, 1)}s', flush=True)
+
+    for r in rows:
+        if not r.get('_site'):
+            continue
+        d, s = r['_site']
+        rb, sm = audited.get(r['dot_number'], ({'http': 0, 'disallow_all': False, 'sitemap': False}, (0, 0)))
+        blocked = ('noindex' in s['meta_robots']) or ('noindex' in s['x_robots']) or rb['disallow_all']
+        socials = socials_in(s['text'] + ' ' + s.get('title', ''), s['final_url'])
+        r['site'] = {
+            'domain': d['domain'], 'found_by': d['kind'], 'http': s['status'],
+            'final_url': s['final_url'], 'https': 1 if s['https'] else 0,
+            'title': s['title'], 'title_len': s['title_len'], 'meta_desc': s['meta_desc'],
+            'h1_count': s['h1_count'], 'words': s['words'],
+            'meta_robots': s['meta_robots'], 'x_robots': s['x_robots'],
+            'robots_http': rb['http'], 'robots_disallow_all': 1 if rb['disallow_all'] else 0,
+            'robots_sitemap': 1 if rb['sitemap'] else 0, 'sitemap_urls': sm[1],
+            'indexability': 'blocked' if blocked else 'allowed',
+            'index_reason': ('meta robots noindex' if 'noindex' in s['meta_robots']
+                             else 'x-robots-tag noindex' if 'noindex' in s['x_robots']
+                             else 'robots.txt disallow /' if rb['disallow_all']
+                             else 'no blocking signal'),
+            'socials': ','.join(f'{k}:{v}' for k, v in socials.items()),
+            'viewport': 1 if s.get('viewport') else 0,
+            'canonical': 1 if s.get('canonical') else 0,
+            'jsonld': int(s.get('jsonld') or 0),
+            'wordpress': 1 if s.get('wordpress') else 0,
+            'bytes': int(s.get('bytes') or 0),
+            'ms': int(s.get('ms') or 0),
+        }
 
     # 3. duplicate names inside FMCSA
     t2 = time.time()
