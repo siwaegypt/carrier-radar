@@ -19,6 +19,7 @@ import subprocess
 import os
 import sys
 import time
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -277,7 +278,7 @@ def recheck_pending_dupes(now, cap=400):
     for part in chunks(rows, 60):
         d1('INSERT OR REPLACE INTO name_dupes (dot, other_dot, other_name, other_city, other_state, '
            'ratio) VALUES ' + ','.join(part))
-    for part in chunks([r['dot'] for r, _ in recovered], 100):
+    for part in chunks([dot for dot, _ in recovered], 100):
         d1('DELETE FROM dupe_pending WHERE dot IN (' + ','.join(q(d) for d in part) + ')')
     for row in abandon:
         d1('DELETE FROM dupe_pending WHERE dot = ' + q(str(row['dot'])))
@@ -765,6 +766,7 @@ def main():
         print('dupe re-check:', json.dumps(recheck_pending_dupes(now)))
     except Exception as e:  # noqa: BLE001
         print('dupe re-check failed:', repr(e)[:200])
+        traceback.print_exc()
     status('done', enriched=len(todo), usage=USAGE,
            seconds=round(time.time() - started, 1))
     print('d1 usage (Cloudflare meta):', json.dumps(USAGE))
