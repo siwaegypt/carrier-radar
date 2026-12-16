@@ -38,7 +38,8 @@ FIELDS = ('dot_number,legal_name,dba_name,phy_city,phy_state,phy_zip,phone,cell_
           'email_address,add_date,power_units,total_drivers,status_code')
 
 WINDOW_DAYS = 7
-MAX_PER_RUN = 1200          # safety valve: the rest is picked up by the next run
+MAX_PER_RUN = 1200
+WINDOW_LIMIT = 10000      # one response carries the whole window; paging only above this          # safety valve: the rest is picked up by the next run
 RDAP_THREADS = 8
 PROBE_THREADS = 16
 DUPES_THREADS = 12
@@ -102,48 +103,53 @@ def chunks(seq, n):
 # ---------------------------------------------------------------- source
 
 def census_window(cutoff):
-    """The rolling window. A throttled or failed page is retried with backoff and then raised:
-    on 2026-12-14 a 429 from the census API was read as an empty window and the run reported
-    '0 rows, nothing to enrich' when 2,072 rows were sitting in that window."""
-    out = []
-    offset = 0
+    """The rolling window, in ONE request.
+
+    Socrata throttles bursts: paging 1,000 rows at a time made the second or third request come
+    back 429 on 15 and 16 Dec, and the block follows the requesting IP, so a GitHub runner could
+    be blocked for the whole run. The resource accepts $limit above 1,000 and answers the whole
+    seven-day window (about 2,600 rows) in a single response, which is one request instead of
+    three. Blocks clear in seconds, so the retries are short rather than exponential.
+    """
+    params = {
+        '$select': FIELDS,
+        '$where': f"add_date >= '{cutoff}'",
+        '$order': 'add_date, dot_number',
+        '$limit': str(WINDOW_LIMIT),
+    }
+    url = CENSUS + '?' + urllib.parse.urlencode(params)
+    page, got = None, None
+    for attempt in range(6):
+        got = http(url, timeout=120, maxbytes=32_000_000)
+        if got['status'] == 200:
+            try:
+                data = json.loads(got['body'] or '[]')
+            except ValueError:
+                data = None
+            if isinstance(data, list):
+                page = data
+                break
+        time.sleep(min(45, 8 * (attempt + 1)))
+    if page is None:
+        raise RuntimeError(
+            f'census window fetch failed: status {got.get("status") if got else "?"} '
+            f'{got.get("err", "") if got else ""}')
+    if len(page) < WINDOW_LIMIT:
+        return page
+    # more rows than one response can carry: page the remainder
+    out = list(page)
+    offset = WINDOW_LIMIT
     while True:
-        params = {
-            '$select': FIELDS,
-            '$where': f"add_date >= '{cutoff}'",
-            '$order': 'add_date, dot_number',
-            '$limit': '1000',
-            '$offset': str(offset),
-        }
-        url = CENSUS + '?' + urllib.parse.urlencode(params)
-        page, got = None, None
-        # The source throttles after a couple of pages: on 15 and 16 Dec the third page came back
-        # 429. The block follows the requesting IP (GitHub runners share theirs), so waiting on the
-        # same runner is wasted time: fail in a few minutes and let the watchdog retry on a fresh
-        # one, which is what worked on 15 Dec.
-        for attempt in range(4):
-            got = http(url, timeout=60, maxbytes=8_000_000)
-            if got['status'] == 200:
-                try:
-                    data = json.loads(got['body'] or '[]')
-                except ValueError:
-                    data = None
-                if isinstance(data, list):
-                    page = data
-                    break
-            time.sleep(min(60, 15 * (attempt + 1)))
-        if page is None:
-            raise RuntimeError(
-                f'census window fetch failed at offset {offset}: '
-                f'status {got.get("status") if got else "?"} {got.get("err", "") if got else ""}')
-        out.extend(page)
-        if len(page) < 1000:
-            break
-        offset += 1000
-        if offset > 20000:
-            break
-        time.sleep(1.5)   # gentle paging: a burst of pages is what trips the limit
-    return out
+        params['$offset'] = str(offset)
+        got = http(CENSUS + '?' + urllib.parse.urlencode(params), timeout=120, maxbytes=32_000_000)
+        if got['status'] != 200:
+            raise RuntimeError(f'census window page at offset {offset}: status {got["status"]}')
+        part = json.loads(got['body'] or '[]')
+        out.extend(part)
+        if len(part) < WINDOW_LIMIT or offset > 100000:
+            return out
+        offset += WINDOW_LIMIT
+        time.sleep(5)
 
 
 def census_by_dot(dots):
