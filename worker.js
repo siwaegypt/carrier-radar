@@ -25,6 +25,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/__login' && request.method === 'POST') return handleLogin(request, env);
+    if (url.pathname === '/api/census') return censusProxy(request, url, env);
     if (!(await isAuthed(request, env))) {
       if (url.pathname === '/' || url.pathname === '/index.html') {
         return new Response(renderGate(''), { status: 401, headers: HTML_HEADERS });
@@ -56,6 +57,39 @@ export default {
     ctx.waitUntil(feedWatchdog(env).catch(() => {}));
   },
 };
+
+// ---------- census proxy ----------
+// GitHub's shared runner IPs are throttled by data.transportation.gov; Cloudflare's egress is not
+// (this Worker polls the same host every fifteen minutes without a failure). The feed asks here
+// and gets the source's response back untouched, so the enrichment path is unchanged.
+const CENSUS_FIELDS = 'dot_number,legal_name,dba_name,phy_city,phy_state,phy_zip,phone,cell_phone,' +
+  'email_address,add_date,power_units,total_drivers,status_code';
+
+async function censusProxy(request, url, env) {
+  const token = request.headers.get('x-feed-token') || '';
+  if (!env.FEED_TOKEN || token !== env.FEED_TOKEN) {
+    return new Response(JSON.stringify({ error: 'forbidden' }), { status: 403, headers: JSON_HEADERS });
+  }
+  const cutoff = (url.searchParams.get('cutoff') || '').replace(/[^0-9]/g, '');
+  if (cutoff.length !== 8) {
+    return new Response(JSON.stringify({ error: 'cutoff' }), { status: 400, headers: JSON_HEADERS });
+  }
+  const limit = Math.min(Number(url.searchParams.get('limit')) || 10000, 50000);
+  const offset = Number(url.searchParams.get('offset')) || 0;
+  const qs = new URLSearchParams({
+    $select: CENSUS_FIELDS,
+    $where: `add_date >= '${cutoff}'`,
+    $order: 'add_date, dot_number',
+    $limit: String(limit),
+  });
+  if (offset) qs.set('$offset', String(offset));
+  const target = 'https://data.transportation.gov/resource/az4n-8mr2.json?' + qs.toString();
+  const r = await fetch(target, { cf: { cacheTtl: 0 } });
+  return new Response(r.body, {
+    status: r.status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  });
+}
 
 function renderGate(error) {
   return GATE.replace('<!--ERROR-->', error ? `<div class="err">${error}</div>` : '');

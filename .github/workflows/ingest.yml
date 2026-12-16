@@ -39,4 +39,6 @@ jobs:
           CF_TOKEN: ${{ secrets.CF_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CF_ACCOUNT }}
           CF_D1: ${{ secrets.CF_D1 }}
+          FEED_PROXY_URL: https://carrier-radar.siwa-egypt.workers.dev
+          FEED_TOKEN: ${{ secrets.FEED_TOKEN }}
         run: python feed.py ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }}

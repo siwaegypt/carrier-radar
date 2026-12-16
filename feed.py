@@ -35,6 +35,23 @@ DATABASE = os.environ['CF_D1']
 D1_URL = f'https://api.cloudflare.com/client/v4/accounts/{ACCOUNT}/d1/database/{DATABASE}/query'
 
 CENSUS = 'https://data.transportation.gov/resource/az4n-8mr2.json'
+# GitHub runner IPs are throttled by the source; the Worker's egress is not. When these are set
+# the window is fetched through our own Worker, which returns the source response untouched.
+PROXY = (os.environ.get('FEED_PROXY_URL') or '').rstrip('/')
+PROXY_TOKEN = os.environ.get('FEED_TOKEN') or ''
+
+
+def window_request(cutoff, limit, offset=0):
+    if PROXY:
+        q = f'{PROXY}/api/census?cutoff={cutoff}&limit={limit}'
+        if offset:
+            q += f'&offset={offset}'
+        return q, {'x-feed-token': PROXY_TOKEN}
+    params = {'$select': FIELDS, '$where': f"add_date >= '{cutoff}'", '$order': 'add_date, dot_number',
+              '$limit': str(limit)}
+    if offset:
+        params['$offset'] = str(offset)
+    return CENSUS + '?' + urllib.parse.urlencode(params), {}
 FIELDS = ('dot_number,legal_name,dba_name,phy_city,phy_state,phy_zip,phone,cell_phone,'
           'email_address,add_date,power_units,total_drivers,status_code')
 
@@ -136,16 +153,10 @@ def census_window(cutoff):
     seven-day window (about 2,600 rows) in a single response, which is one request instead of
     three. Blocks clear in seconds, so the retries are short rather than exponential.
     """
-    params = {
-        '$select': FIELDS,
-        '$where': f"add_date >= '{cutoff}'",
-        '$order': 'add_date, dot_number',
-        '$limit': str(WINDOW_LIMIT),
-    }
-    url = CENSUS + '?' + urllib.parse.urlencode(params)
+    url, headers = window_request(cutoff, WINDOW_LIMIT)
     page, got = None, None
     for attempt in range(6):
-        got = http(url, timeout=120, maxbytes=32_000_000)
+        got = http(url, timeout=120, maxbytes=32_000_000, headers=headers)
         if got['status'] == 200:
             try:
                 data = json.loads(got['body'] or '[]')
@@ -165,8 +176,8 @@ def census_window(cutoff):
     out = list(page)
     offset = WINDOW_LIMIT
     while True:
-        params['$offset'] = str(offset)
-        got = http(CENSUS + '?' + urllib.parse.urlencode(params), timeout=120, maxbytes=32_000_000)
+        url, headers = window_request(cutoff, WINDOW_LIMIT, offset)
+        got = http(url, timeout=120, maxbytes=32_000_000, headers=headers)
         if got['status'] != 200:
             raise RuntimeError(f'census window page at offset {offset}: status {got["status"]}')
         part = json.loads(got['body'] or '[]')
