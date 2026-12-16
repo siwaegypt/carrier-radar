@@ -16,6 +16,9 @@ on:
         required: false
         default: ''
 
+permissions:
+  contents: write          # the run commits a small status line at each phase boundary
+
 concurrency:
   group: carrier-radar-feed
   cancel-in-progress: false

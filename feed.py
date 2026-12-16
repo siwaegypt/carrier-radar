@@ -15,6 +15,7 @@ Environment: CF_TOKEN (D1 edit), CF_ACCOUNT, CF_D1.
 """
 import difflib
 import json
+import subprocess
 import os
 import sys
 import time
@@ -87,6 +88,30 @@ def d1(sql, tries=3):
                 raise SystemExit('D1 quota: ' + text)   # never retry a quota error
             time.sleep(1 + attempt)
     raise RuntimeError('D1 failed: ' + str(last))
+
+
+def status(phase, **fields):
+    """Append a timestamped line to status/feed.log and push it, so a run in progress is visible.
+
+    GitHub only serves a run's log after the job ends, which made every slow run a guess. This
+    trail costs nothing: a few hundred bytes and one commit per phase boundary."""
+    line = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()) + ' ' + phase
+    if fields:
+        line += ' ' + json.dumps(fields, ensure_ascii=False, default=str)
+    print('STATUS ' + line, flush=True)
+    try:
+        os.makedirs('status', exist_ok=True)
+        with open(os.path.join('status', 'feed.log'), 'a', encoding='utf-8') as f:
+            f.write(line + '\n')
+        git = ['git', '-c', 'user.email=feed@carrier-radar', '-c', 'user.name=carrier-radar feed']
+        subprocess.run(['git', 'add', 'status/feed.log'], check=False, timeout=30)
+        subprocess.run(git + ['commit', '-q', '-m', 'status: ' + phase], check=False, timeout=30)
+        push = subprocess.run(['git', 'push', '-q', 'origin', 'HEAD:main'], check=False, timeout=60)
+        if push.returncode != 0:
+            subprocess.run(['git', 'pull', '--rebase', '-q', 'origin', 'main'], check=False, timeout=60)
+            subprocess.run(['git', 'push', '-q', 'origin', 'HEAD:main'], check=False, timeout=60)
+    except Exception as e:  # noqa: BLE001
+        print('status write failed:', repr(e)[:160], flush=True)
 
 
 def q(v):
@@ -347,6 +372,7 @@ def enrich(rows):
         return (dot, dom, kind, rdap(dom))
 
     print(f'rdap: {len(jobs)} checks queued', flush=True)
+    status('rdap_start', checks=len(jobs))
     with ThreadPoolExecutor(max_workers=RDAP_THREADS) as ex:
         res = list(ex.map(check, jobs))
     by = {}
@@ -374,6 +400,7 @@ def enrich(rows):
         return (dot, dom, parse_site(got))
 
     print(f'site probes: {len(to_probe)} queued', flush=True)
+    status('probes_start', probes=len(to_probe), rdap_seconds=round(rdap_secs, 1))
     with ThreadPoolExecutor(max_workers=PROBE_THREADS) as ex:
         probes = list(ex.map(probe, to_probe))
     probe_secs = time.time() - t1
@@ -418,6 +445,7 @@ def enrich(rows):
     with ThreadPoolExecutor(max_workers=PROBE_THREADS) as ex:
         audited = {dot: (rb, sm) for dot, rb, sm in ex.map(audit, chosen)}
     print(f'site audit: {len(chosen)} sites in {round(time.time() - t1, 1)}s', flush=True)
+    status('audit_done', sites=len(chosen), seconds=round(time.time() - t1, 1))
 
     for r in rows:
         if not r.get('_site'):
@@ -448,23 +476,40 @@ def enrich(rows):
             'ms': int(s.get('ms') or 0),
         }
 
-    # 3. duplicate names inside FMCSA
+    # 3. duplicate names, matched in memory against the window and the names D1 already holds.
+    # Asking the census once per carrier was both slow and the exact request the throttler hit.
     t2 = time.time()
-
-    def dupes(r):
-        return (r['dot_number'], dupe_lookup(str(r['dot_number']), r.get('legal_name') or ''))
-
-    with ThreadPoolExecutor(max_workers=DUPES_THREADS) as ex:
-        res = dict(ex.map(dupes, rows))
-    dupe_secs = time.time() - t2
-    failed_dupes = []
+    status('dupes_start', carriers=len(rows))
+    pool = []
+    for e in d1('SELECT dot, legal_name, city, state FROM carriers'):
+        pool.append((str(e['dot']), e.get('legal_name') or '', e.get('city') or '', e.get('state') or ''))
     for r in rows:
-        got = res.get(r['dot_number'])
-        if got is None:
-            r['near_dupes'] = []
-            failed_dupes.append((str(r['dot_number']), r.get('legal_name') or ''))
-        else:
-            r['near_dupes'] = got
+        pool.append((str(r['dot_number']), r.get('legal_name') or '',
+                     r.get('phy_city') or '', r.get('phy_state') or ''))
+    buckets = {}
+    for item in pool:
+        toks = [t for t in tokens(item[1]) if len(t) > 3]
+        if toks:
+            buckets.setdefault(toks[0][:8], []).append(item)
+    for r in rows:
+        toks = [t for t in tokens(r.get('legal_name')) if len(t) > 3]
+        r['near_dupes'] = []
+        if not toks:
+            continue
+        base = ' '.join(tokens(r.get('legal_name')))
+        out = []
+        for dot, name, city, state in buckets.get(toks[0][:8], []):
+            if dot == str(r['dot_number']):
+                continue
+            ratio = difflib.SequenceMatcher(None, base, ' '.join(tokens(name))).ratio()
+            if ratio >= DUPE_RATIO:
+                out.append({'dot': dot, 'name': name, 'city': city, 'state': state,
+                            'ratio': round(ratio, 3)})
+        out.sort(key=lambda x: -x['ratio'])
+        r['near_dupes'] = out
+    dupe_secs = time.time() - t2
+    status('dupes_done', seconds=round(dupe_secs, 1), pool=len(pool))
+    failed_dupes = []
 
     return {
         'rdap_checks': len(jobs), 'rdap_seconds': round(rdap_secs, 1),
@@ -474,7 +519,6 @@ def enrich(rows):
         'with_socials': sum(1 for r in rows if (r.get('site') or {}).get('socials')),
         'available': sum(1 for r in rows for d in r['domains'] if d['rdap'] == 'available'),
         'with_dupes': sum(1 for r in rows if r.get('near_dupes')),
-        'dupe_lookups_failed': len(failed_dupes),
     }, failed_dupes
 
 
@@ -632,8 +676,10 @@ def main():
             'SELECT dot FROM carriers WHERE enriched_at IS NOT NULL AND dot IN ('
             + ','.join(q(d) for d in part) + ')')}
 
+    status('window_start', cutoff=cutoff)
     window = census_window(cutoff)
     print(f'window since {cutoff}: {len(window)} rows')
+    status('window_done', cutoff=cutoff, rows=len(window))
 
     known = {str(r['dot']) for r in d1(
         f"SELECT dot FROM carriers WHERE enriched_at IS NOT NULL AND add_date >= '{cutoff}'")}
@@ -694,6 +740,8 @@ def main():
         print('dupe re-check:', json.dumps(recheck_pending_dupes(now)))
     except Exception as e:  # noqa: BLE001
         print('dupe re-check failed:', repr(e)[:200])
+    status('done', enriched=len(todo), usage=USAGE,
+           seconds=round(time.time() - started, 1))
     print('d1 usage (Cloudflare meta):', json.dumps(USAGE))
     print(f'total seconds: {round(time.time() - started, 1)}')
 
