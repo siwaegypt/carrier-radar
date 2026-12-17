@@ -58,7 +58,11 @@ FIELDS = ('dot_number,legal_name,dba_name,phy_city,phy_state,phy_zip,phone,cell_
 
 WINDOW_DAYS = 7
 MAX_PER_RUN = 1200
-WINDOW_LIMIT = 10000      # one response carries the whole window; paging only above this          # safety valve: the rest is picked up by the next run
+WINDOW_LIMIT = 10000      # one response carries the whole window; paging only above this
+# The source blocks by rate and clears after a quiet period (measured 15-17 Dec), so waiting
+# longer between attempts is the right shape and retrying sooner is the wrong one. About ten
+# minutes in total, spread out; no parallelism, because a burst is what triggers the block.
+REFUSAL_WAITS = (30, 60, 90, 120, 150, 180)          # safety valve: the rest is picked up by the next run
 RDAP_THREADS = 8
 PROBE_THREADS = 16
 DUPES_THREADS = 12
@@ -161,7 +165,8 @@ def census_window(cutoff):
     # empty day.
     page, got, served = None, None, None
     for use_proxy in ([True, False] if PROXY else [False]):
-        for attempt in range(6 if use_proxy else 3):
+        waits = REFUSAL_WAITS if use_proxy else (15, 30)
+        for attempt in range(len(waits) + 1):
             url, headers = window_request(cutoff, WINDOW_LIMIT, proxy=use_proxy)
             got = http(url, timeout=120, maxbytes=32_000_000, headers=headers)
             if got['status'] == 200:
@@ -173,7 +178,12 @@ def census_window(cutoff):
                     page = data
                     served = 'proxy' if use_proxy else 'direct'
                     break
-            time.sleep(min(45, 8 * (attempt + 1)))
+            if attempt < len(waits):
+                wait = waits[attempt]
+                print(f'census refused (status {got.get("status")}), waiting {wait}s', flush=True)
+                status('census_refused', via='proxy' if use_proxy else 'direct',
+                       status=got.get('status'), wait_seconds=wait)
+                time.sleep(wait)
         if page is not None:
             break
         if use_proxy:
@@ -258,16 +268,22 @@ def queue_failed_dupes(failed, now):
 
 
 def recheck_pending_dupes(now, cap=400):
-    """Re-run the duplicate check for DOT numbers whose lookup failed on an earlier run."""
-    pending = d1('SELECT dot, legal_name, attempts FROM dupe_pending LIMIT %d' % cap)
+    """Re-run the duplicate check for DOT numbers whose lookup was refused on an earlier run.
+
+    A refusal is not an answer about the carrier. dupe_lookup returns None only when the
+    request itself failed, never to mean "no duplicates", so a refused row stays queued with
+    its attempt count recorded and no expiry: dropping it after a few tries would turn the
+    source's bad day into our data loss. Only a conclusive answer (a list, empty or not)
+    closes the row."""
+    pending = d1('SELECT dot, legal_name, attempts FROM dupe_pending ORDER BY first_seen LIMIT %d' % cap)
     if not pending:
-        return {'pending': 0, 'recovered': 0, 'still_failing': 0, 'abandoned': 0}
-    recovered, still, abandon = [], [], []
+        return {'pending': 0, 'answered': 0, 'refused': 0, 'queue_now': 0}
+    recovered, still = [], []
     for row in pending:
         name = row.get('legal_name') or ''
         out = dupe_lookup(str(row['dot']), name)
         if out is None:
-            (abandon if int(row.get('attempts') or 0) >= 3 else still).append(row)
+            still.append(row)
         else:
             recovered.append((str(row['dot']), out))
     rows = []
@@ -280,13 +296,13 @@ def recheck_pending_dupes(now, cap=400):
            'ratio) VALUES ' + ','.join(part))
     for part in chunks([dot for dot, _ in recovered], 100):
         d1('DELETE FROM dupe_pending WHERE dot IN (' + ','.join(q(d) for d in part) + ')')
-    for row in abandon:
-        d1('DELETE FROM dupe_pending WHERE dot = ' + q(str(row['dot'])))
     for part in chunks([str(r['dot']) for r in still], 100):
         d1('UPDATE dupe_pending SET attempts = attempts + 1 WHERE dot IN ('
            + ','.join(q(d) for d in part) + ')')
-    return {'pending': len(pending), 'recovered': len(recovered),
-            'still_failing': len(still), 'abandoned': len(abandon)}
+    left = d1('SELECT count(*) AS n FROM dupe_pending')
+    queue_now = int((left[0] or {}).get('n') or 0) if left else None
+    return {'pending': len(pending), 'answered': len(recovered),
+            'refused': len(still), 'queue_now': queue_now}
     d1('CREATE TABLE IF NOT EXISTS site_problems (dot TEXT NOT NULL, problem TEXT NOT NULL, '
        'evidence TEXT NOT NULL, placeholder INTEGER NOT NULL DEFAULT 0, checked_at TEXT, '
        'PRIMARY KEY (dot, problem))')
