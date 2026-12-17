@@ -15,3 +15,4 @@
 2026-12-17T12:31:52Z probes_start {"probes": 1350, "rdap_seconds": 42.6}
 2026-12-17T12:34:16Z audit_done {"sites": 174, "seconds": 144.2}
 2026-12-17T12:34:18Z dupes_start {"carriers": 575}
+2026-12-17T12:34:20Z dupes_done {"seconds": 2.1, "pool": 5175}
