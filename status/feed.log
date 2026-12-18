@@ -20,3 +20,4 @@
 2026-12-18T12:33:48Z window_start {"cutoff": "20261211"}
 2026-12-18T12:33:50Z census_window_served {"via": "proxy", "rows": 1633}
 2026-12-18T12:33:51Z window_done {"cutoff": "20261211", "rows": 1633}
+2026-12-18T12:34:27Z done {"enriched": 0, "usage": {"queries": 14, "rows_read": 42534, "rows_written": 423}, "seconds": 40.0}
