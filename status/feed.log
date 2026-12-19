@@ -33,3 +33,4 @@
 2026-12-19T12:36:33Z audit_done {"sites": 247, "seconds": 181.5}
 2026-12-19T12:36:35Z dupes_start {"carriers": 930}
 2026-12-19T12:36:37Z dupes_done {"seconds": 2.5, "pool": 6105}
+2026-12-19T12:37:47Z done {"enriched": 930, "usage": {"queries": 397, "rows_read": 273364, "rows_written": 40051}, "seconds": 624.1}
