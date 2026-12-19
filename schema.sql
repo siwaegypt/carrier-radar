@@ -17,9 +17,6 @@ CREATE TABLE IF NOT EXISTS carriers (
   enriched_at    TEXT             -- set when the feed finished the enrichment for this DOT
 );
 CREATE INDEX IF NOT EXISTS idx_carriers_state ON carriers(state);
-CREATE INDEX IF NOT EXISTS idx_carriers_add   ON carriers(add_date);
-CREATE INDEX IF NOT EXISTS idx_carriers_name  ON carriers(legal_name);
-CREATE INDEX IF NOT EXISTS idx_carriers_mail  ON carriers(email_kind);
 
 CREATE TABLE IF NOT EXISTS sites (
   dot TEXT PRIMARY KEY,
@@ -41,7 +38,6 @@ CREATE TABLE IF NOT EXISTS domains (
   dot TEXT, domain TEXT, kind TEXT, rdap TEXT, checked_at TEXT,
   PRIMARY KEY (dot, domain)
 );
-CREATE INDEX IF NOT EXISTS idx_domains_avail ON domains(rdap);
 
 CREATE TABLE IF NOT EXISTS name_dupes (
   dot TEXT, other_dot TEXT, other_name TEXT, other_city TEXT, other_state TEXT, ratio REAL,
