@@ -234,7 +234,7 @@ const STAGE_SQL = `CASE WHEN COALESCE(o.outcome,'') <> '' THEN o.outcome
   ELSE '' END`;
 
 const COLUMNS = `c.dot, c.legal_name, c.dba_name, c.city, c.state, c.zip, c.phone, c.cell, c.email,
-  c.email_kind, c.add_date, c.power_units, c.drivers,
+  c.email_kind, c.add_date, c.power_units, c.drivers, c.domains_checked,
   s.domain, s.indexability, s.index_reason, s.words, s.sitemap_urls, s.found_by, s.socials,
   ${OUTREACH_COLS}, ${STAGE_SQL} AS stage`;
 
@@ -272,6 +272,18 @@ async function attachDetails(env, page) {
       const e = byDot.get(r.dot);
       r.avail = e && e.avail.length ? e.avail.join('~') : null;
       r.taken = e && e.taken.length ? e.taken.join('~') : null;
+      // Registered candidates are no longer their own rows: they live in one compact field on the
+      // carrier row ("acme.com:registered;acmetruck.com:available"), so the taken list is read from
+      // there and older carriers keep reading their per-row entries above.
+      const chk = r.domains_checked ? String(r.domains_checked) : '';
+      if (chk) {
+        const taken = [];
+        for (const part of chk.split(';')) {
+          const i = part.lastIndexOf(':');
+          if (i > 0 && part.slice(i + 1) === 'registered') taken.push(part.slice(0, i));
+        }
+        r.taken = taken.length ? taken.join('~') : null;
+      }
       const ds = dupByDot.get(r.dot) || [];
       r.dupe_count = ds.length;
       r.dupe_sample = ds.length ? ds.join('~') : null;

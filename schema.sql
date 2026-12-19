@@ -14,7 +14,9 @@ CREATE TABLE IF NOT EXISTS carriers (
   status_code    TEXT,
   first_seen     TEXT,
   updated_at     TEXT,
-  enriched_at    TEXT             -- set when the feed finished the enrichment for this DOT
+  enriched_at    TEXT,            -- set when the feed finished the enrichment for this DOT
+  domains_checked TEXT            -- 'acme.com:registered;acmetruck.com:available', the audit trail
+                                  -- for candidates whose result is not stored as its own row
 );
 CREATE INDEX IF NOT EXISTS idx_carriers_state ON carriers(state);
 

@@ -16,3 +16,4 @@ if __name__ == '__main__':
     now = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
     feed.ensure_deferred_table()
     print(feed.rebuild_problems(None, now))
+    print(feed.refresh_problem_counts(now))

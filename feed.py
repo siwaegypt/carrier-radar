@@ -570,13 +570,19 @@ def write(rows, now):
     carriers, sites, domains, dupes = [], [], [], []
     for r in rows:
         dot = str(r['dot_number'])
+        # Every candidate we checked, with its result, in one compact field on the carrier row:
+        # "acme.com:registered;acmetruck.com:available". The per-row domains table now keeps only
+        # the available domains and the domain a site resolved on, which is what the dashboard and
+        # the counts read. What is not lost is the audit trail: this says which names were tried
+        # on which date (enriched_at), so a later run need not repeat the RDAP lookups.
+        checked = ';'.join(f"{d['domain']}:{d['rdap']}" for d in r['domains'])
         carriers.append((dot, '(' + ','.join([
             q(dot), q(r.get('legal_name') or ''), q(r.get('dba_name') or ''),
             q(r.get('phy_city') or ''), q(r.get('phy_state') or ''), q(r.get('phy_zip') or ''),
             q(r.get('phone') or ''), q(r.get('cell_phone') or ''), q((r.get('email_address') or '').strip().lower()),
             q(r['email_kind']), q(r['email_domain']), q(r.get('add_date') or ''),
             q(r.get('power_units') or ''), q(r.get('total_drivers') or ''), q(r.get('status_code') or ''),
-            q(now), q(now), q(now),
+            q(now), q(now), q(now), q(checked),
         ]) + ')'))
         s = r.get('site')
         if s:
@@ -589,8 +595,13 @@ def write(rows, now):
                 q(s.get('viewport')), q(s.get('canonical')), q(s.get('jsonld')), q(s.get('wordpress')),
                 q(s.get('bytes')), q(s.get('ms')),
             ]) + ')')
+        keep = s['domain'] if s else None
         for d in r['domains']:
-            domains.append('(' + ','.join([q(dot), q(d['domain']), q(d['kind']), q(d['rdap']), q(now)]) + ')')
+            # A registered candidate that no site resolved on is recorded in domains_checked on
+            # the carrier row instead of as its own row: at 5 written rows per domain row it was
+            # 25 of the 43 writes each carrier cost.
+            if d['rdap'] == 'available' or d['domain'] == keep:
+                domains.append('(' + ','.join([q(dot), q(d['domain']), q(d['kind']), q(d['rdap']), q(now)]) + ')')
         for n in r['near_dupes']:
             dupes.append('(' + ','.join([q(dot), q(n['dot']), q(n['name']), q(n['city']),
                                          q(n['state']), q(n['ratio'])]) + ')')
@@ -612,12 +623,15 @@ def write(rows, now):
     for part in chunks(carriers, 25):
         d1('INSERT OR REPLACE INTO carriers (dot, legal_name, dba_name, city, state, zip, phone, cell, '
            'email, email_kind, email_domain, add_date, power_units, drivers, status_code, first_seen, '
-           'updated_at, enriched_at) VALUES ' + ','.join(v for _, v in part))
+           'updated_at, enriched_at, domains_checked) VALUES ' + ','.join(v for _, v in part))
         # Publish this batch as it lands: a carrier row is what makes a DOT real, so its problem
         # rows and the counters that go with them are written right after it. A long run then
         # fills the panel in batches instead of holding everything until the last carrier, and a
         # DOT with no carrier row is never visible in a category.
         rebuild_problems([d for d, _ in part], now)
+    # The counters are derived from site_problems, so they are rebuilt once here instead of after
+    # every 25-carrier batch: 38 rebuilds of a 15-row table cost 1,140 writes a run.
+    refresh_problem_counts(now)
     return {'carrier_rows': len(carriers), 'site_rows': len(sites),
             'domain_rows': len(domains), 'dupe_rows': len(dupes)}
 
@@ -667,6 +681,11 @@ def rebuild_problems(dots, now):
     for part in chunks(ins, 40):
         d1('INSERT OR REPLACE INTO site_problems (dot, problem, evidence, placeholder, checked_at) '
            'VALUES ' + ','.join(part))
+    return {'sites_classified': len(rows), 'problem_rows': len(ins)}
+
+
+def refresh_problem_counts(now):
+    """Rebuild the counters the dashboard reads from site_problems. Once per run, not per batch."""
     agg = d1('SELECT problem, COUNT(*) AS n, SUM(placeholder) AS ph FROM site_problems '
              'GROUP BY problem')
     d1('DELETE FROM problem_counts')
@@ -674,7 +693,7 @@ def rebuild_problems(dots, now):
         d1('INSERT OR REPLACE INTO problem_counts (problem, sites, placeholders, updated_at) VALUES '
            + ','.join('(' + ','.join([q(a['problem']), str(int(a['n'] or 0)),
                                       str(int(a['ph'] or 0)), q(now)]) + ')' for a in agg))
-    return {'sites_classified': len(rows), 'problem_rows': len(ins), 'problems': len(agg)}
+    return {'problems': len(agg)}
 
 
 def refresh_summary(now):

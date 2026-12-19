@@ -131,6 +131,7 @@ def main():
             updated += 1
         feed.rebuild_problems([dot for dot, _ in part], now)
         print('  updated %d/%d' % (updated, len(ok)))
+    print(feed.refresh_problem_counts(now))
     print('done in %.0fs, %d site rows updated' % (time.time() - t0, updated))
 
 

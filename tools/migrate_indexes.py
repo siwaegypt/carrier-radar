@@ -34,7 +34,21 @@ def d1(sql):
     return (out.get('result') or [{}])[0]
 
 
+COLUMNS = [('carriers', 'domains_checked', 'TEXT')]
+
+
+def ensure_columns():
+    """Add columns the feed now writes. Idempotent: a duplicate-column error means it is there."""
+    for table, column, ctype in COLUMNS:
+        try:
+            d1(f'ALTER TABLE {table} ADD COLUMN {column} {ctype}')
+            print(f'added {table}.{column}')
+        except Exception as e:  # noqa: BLE001
+            print(f'{table}.{column}: {str(e)[:120]}')
+
+
 def main():
+    ensure_columns()
     for name in DROP:
         res = d1(f'DROP INDEX IF EXISTS {name}')
         print(f'dropped {name}: meta={res.get("meta")}')
