@@ -26,3 +26,4 @@
 2026-12-19T12:27:57Z census_refused {"via": "proxy", "status": 429, "wait_seconds": 60}
 2026-12-19T12:28:58Z census_refused {"via": "proxy", "status": 429, "wait_seconds": 90}
 2026-12-19T12:30:30Z census_refused {"via": "proxy", "status": 429, "wait_seconds": 120}
+2026-12-19T12:32:32Z census_window_served {"via": "proxy", "rows": 2110}
