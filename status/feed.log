@@ -35,3 +35,4 @@
 2026-12-19T12:36:37Z dupes_done {"seconds": 2.5, "pool": 6105}
 2026-12-19T12:37:47Z done {"enriched": 930, "usage": {"queries": 397, "rows_read": 273364, "rows_written": 40051}, "seconds": 624.1}
 2026-12-20T12:29:55Z window_start {"cutoff": "20261213"}
+2026-12-20T12:29:57Z census_window_served {"via": "proxy", "rows": 1930}
