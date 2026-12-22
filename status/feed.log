@@ -42,3 +42,4 @@
 2026-12-21T12:41:54Z census_window_served {"via": "proxy", "rows": 1809}
 2026-12-21T12:41:55Z window_done {"cutoff": "20261214", "rows": 1809}
 2026-12-21T12:41:58Z done {"enriched": 0, "usage": {"queries": 10, "rows_read": 51195, "rows_written": 1}, "seconds": 6.9}
+2026-12-22T12:38:45Z window_start {"cutoff": "20261215"}
