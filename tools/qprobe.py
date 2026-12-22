@@ -74,3 +74,10 @@ print(json.dumps(d1("SELECT COUNT(*) AS with_field, MAX(length(domains_checked))
 print(json.dumps(d1("SELECT dot, substr(domains_checked, 1, 160) AS checked, enriched_at "
                     "FROM carriers WHERE domains_checked <> '' ORDER BY enriched_at DESC LIMIT 3")['results']))
 print(json.dumps(d1("SELECT rdap, COUNT(*) AS n FROM domains GROUP BY rdap")['results']))
+
+print('== the available-domain count, both storage shapes (2026-12-22 change)')
+print(json.dumps(d1("SELECT COUNT(*) AS available_domains FROM ("
+                    "SELECT dot FROM domains WHERE rdap = 'available' UNION "
+                    "SELECT dot FROM carriers WHERE domains_checked LIKE '%:available%')")['results']))
+print(json.dumps(d1("SELECT COUNT(DISTINCT dot) AS from_rows_only FROM domains WHERE rdap = 'available'")['results']))
+print(json.dumps(d1("SELECT COUNT(*) AS from_field_only FROM carriers WHERE domains_checked LIKE '%:available%'")['results']))
