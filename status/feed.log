@@ -46,3 +46,4 @@
 2026-12-22T12:38:47Z census_window_served {"via": "proxy", "rows": 1701}
 2026-12-22T12:38:49Z window_done {"cutoff": "20261215", "rows": 1701}
 2026-12-22T12:38:50Z rdap_start {"checks": 1656}
+2026-12-22T12:39:09Z probes_start {"probes": 741, "rdap_seconds": 18.4}
