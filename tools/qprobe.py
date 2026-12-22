@@ -67,3 +67,10 @@ SUM = """SELECT
   (SELECT COUNT(*) FROM sites WHERE socials IS NOT NULL AND socials <> '') AS with_socials,
   (SELECT group_concat(DISTINCT state) FROM carriers) AS states"""
 print(json.dumps({k: v for k, v in d1(SUM).items() if k != 'results'}))
+
+print('== the compact checked-domains field (2026-12-22 change)')
+print(json.dumps(d1("SELECT COUNT(*) AS with_field, MAX(length(domains_checked)) AS longest "
+                    "FROM carriers WHERE domains_checked IS NOT NULL AND domains_checked <> ''")['results']))
+print(json.dumps(d1("SELECT dot, substr(domains_checked, 1, 160) AS checked, enriched_at "
+                    "FROM carriers WHERE domains_checked <> '' ORDER BY enriched_at DESC LIMIT 3")['results']))
+print(json.dumps(d1("SELECT rdap, COUNT(*) AS n FROM domains GROUP BY rdap")['results']))
