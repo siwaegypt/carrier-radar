@@ -272,16 +272,23 @@ async function attachDetails(env, page) {
       const e = byDot.get(r.dot);
       r.avail = e && e.avail.length ? e.avail.join('~') : null;
       r.taken = e && e.taken.length ? e.taken.join('~') : null;
-      // Registered candidates are no longer their own rows: they live in one compact field on the
-      // carrier row ("acme.com:registered;acmetruck.com:available"), so the taken list is read from
-      // there and older carriers keep reading their per-row entries above.
+      // Candidates are no longer their own rows: each carrier carries one compact field,
+      // "acme.com:registered;acmetruck.com:available". Both lists are read from it, and carriers
+      // written before the switch keep reading their per-row entries above, so the two shapes
+      // coexist and nothing already stored is lost.
       const chk = r.domains_checked ? String(r.domains_checked) : '';
       if (chk) {
-        const taken = [];
+        const avail = e && e.avail.length ? e.avail.slice() : [];
+        const taken = e && e.taken.length ? e.taken.slice() : [];
         for (const part of chk.split(';')) {
           const i = part.lastIndexOf(':');
-          if (i > 0 && part.slice(i + 1) === 'registered') taken.push(part.slice(0, i));
+          if (i <= 0) continue;
+          const dom = part.slice(0, i);
+          const res = part.slice(i + 1);
+          if (res === 'available') avail.push(`${dom}|checked`);
+          else if (res === 'registered') taken.push(dom);
         }
+        r.avail = avail.length ? avail.join('~') : null;
         r.taken = taken.length ? taken.join('~') : null;
       }
       const ds = dupByDot.get(r.dot) || [];

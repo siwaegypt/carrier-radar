@@ -597,10 +597,10 @@ def write(rows, now):
             ]) + ')')
         keep = s['domain'] if s else None
         for d in r['domains']:
-            # A registered candidate that no site resolved on is recorded in domains_checked on
-            # the carrier row instead of as its own row: at 5 written rows per domain row it was
-            # 25 of the 43 writes each carrier cost.
-            if d['rdap'] == 'available' or d['domain'] == keep:
+            # Only the domain a site actually resolved on keeps its own row. Every candidate
+            # checked, available or registered, is recorded in domains_checked on the carrier row:
+            # at 4-5 written rows per domain row, per-row storage was the whole write budget.
+            if d['domain'] == keep:
                 domains.append('(' + ','.join([q(dot), q(d['domain']), q(d['kind']), q(d['rdap']), q(now)]) + ')')
         for n in r['near_dupes']:
             dupes.append('(' + ','.join([q(dot), q(n['dot']), q(n['name']), q(n['city']),
@@ -702,7 +702,10 @@ def refresh_summary(now):
         (SELECT COUNT(*) FROM carriers) AS carriers,
         (SELECT COUNT(*) FROM sites WHERE domain IS NOT NULL) AS with_site,
         (SELECT COUNT(*) FROM carriers WHERE email_kind = 'free') AS free_email,
-        (SELECT COUNT(DISTINCT dot) FROM domains WHERE rdap = 'available') AS available_domains,
+        (SELECT COUNT(*) FROM (
+            SELECT dot FROM domains WHERE rdap = 'available'
+            UNION
+            SELECT dot FROM carriers WHERE domains_checked LIKE '%:available%')) AS available_domains,
         (SELECT COUNT(DISTINCT dot) FROM name_dupes) AS with_dupes,
         (SELECT COUNT(*) FROM sites WHERE indexability = 'blocked') AS blocked,
         (SELECT COUNT(*) FROM sites WHERE socials IS NOT NULL AND socials <> '') AS with_socials,

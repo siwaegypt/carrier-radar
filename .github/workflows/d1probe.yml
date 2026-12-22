@@ -19,3 +19,4 @@ jobs:
           python tools/migrate_indexes.py
           python tools/write_probe.py
           python tools/qprobe.py
+          python tools/export_available.py
