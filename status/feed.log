@@ -58,3 +58,4 @@
 2026-12-23T12:39:14Z rdap_start {"checks": 3524}
 2026-12-23T12:40:15Z probes_start {"probes": 1583, "rdap_seconds": 60.8}
 2026-12-23T12:42:48Z audit_done {"sites": 180, "seconds": 152.8}
+2026-12-23T12:42:49Z dupes_start {"carriers": 693}
