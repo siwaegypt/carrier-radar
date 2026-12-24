@@ -61,3 +61,4 @@
 2026-12-23T12:42:49Z dupes_start {"carriers": 693}
 2026-12-23T12:42:51Z dupes_done {"seconds": 1.7, "pool": 7134}
 2026-12-23T12:43:16Z done {"enriched": 693, "usage": {"queries": 167, "rows_read": 79830, "rows_written": 10922}, "seconds": 325.6}
+2026-12-24T12:38:38Z window_start {"cutoff": "20261217"}
