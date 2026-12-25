@@ -66,3 +66,4 @@
 2026-12-24T12:39:44Z window_done {"cutoff": "20261217", "rows": 1344}
 2026-12-24T12:39:47Z done {"enriched": 0, "usage": {"queries": 10, "rows_read": 64868, "rows_written": 1}, "seconds": 69.4}
 2026-12-25T12:30:54Z window_start {"cutoff": "20261218"}
+2026-12-25T12:30:56Z census_refused {"via": "proxy", "status": 503, "wait_seconds": 30}
