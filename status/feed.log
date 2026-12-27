@@ -96,3 +96,4 @@
 2026-12-27T12:31:37Z census_refused {"via": "proxy", "status": 429, "wait_seconds": 120}
 2026-12-27T12:33:38Z census_refused {"via": "proxy", "status": 429, "wait_seconds": 150}
 2026-12-27T12:36:09Z census_refused {"via": "proxy", "status": 429, "wait_seconds": 180}
+2026-12-27T12:39:10Z census_proxy_failed {"fallback": "direct", "status": 429, "err": null}
