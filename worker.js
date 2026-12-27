@@ -651,9 +651,19 @@ async function feedWatchdog(env, opts = {}) {
   if (runs.some((r) => BUSY.includes(r.status))) return { skipped: 'run-active', day };
   const today = runs.filter((r) => String(r.run_started_at || '').slice(0, 10) === day);
   // A run that FAILED is not a day covered: on 2026-12-14 the day's run died on a census 429 and
-  // the feed had nothing to enrich, which is exactly the case worth retrying.
-  const succeeded = today.some((r) => r.status === 'completed' && r.conclusion === 'success');
-  if (succeeded && !opts.ignoreDoneToday) return { skipped: 'already-ran-today', day };
+  // the feed had nothing to enrich, which is exactly the case worth retrying. Coverage is the
+  // NEWEST outcome, not the existence of any success: on 2026-12-27 a morning verification run
+  // succeeded, the 12:00 cron then failed on 429, and "some run succeeded today" silenced the
+  // only retry. A success older than the newest failure therefore does not count as covered.
+  const started = (r) => Date.parse(r.run_started_at || r.created_at || 0) || 0;
+  const newest = (pred) => today.filter(pred).reduce((t, r) => Math.max(t, started(r)), 0);
+  const lastSuccess = newest((r) => r.status === 'completed' && r.conclusion === 'success');
+  const lastFailure = newest((r) => r.status === 'completed'
+    && ['failure', 'timed_out', 'startup_failure'].includes(r.conclusion));
+  const covered = lastSuccess > 0 && lastSuccess > lastFailure;
+  if (covered && !opts.ignoreDoneToday) {
+    return { skipped: 'already-ran-today', day, lastSuccess, lastFailure };
+  }
   if (today.length >= MAX_RUNS_PER_DAY) return { skipped: 'daily-cap', day, runsToday: today.length };
   const disp = await fetch(
     `https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`,
