@@ -213,6 +213,26 @@ def census_window(cutoff):
         time.sleep(5)
 
 
+def newest_add_date():
+    """The newest add_date the source will admit to, from one ordered row.
+
+    Only used when the window comes back empty: the payload then has no rows to read a date
+    from, and an empty window is otherwise indistinguishable from a broken fetch. One attempt,
+    a short timeout, and an empty string when it is refused, so a throttled source cannot turn
+    into a failed run."""
+    url = (CENSUS + '?' + urllib.parse.urlencode({
+        '$select': 'add_date', '$order': 'add_date DESC', '$limit': '1'}))
+    got = http(url, timeout=25, maxbytes=200000, headers={'Accept': 'application/json'})
+    if got['status'] == 200:
+        try:
+            rows = json.loads(got['body'] or '[]')
+        except ValueError:
+            rows = None
+        if isinstance(rows, list) and rows:
+            return str(rows[0].get('add_date') or '')
+    return ''
+
+
 def census_by_dot(dots):
     """Fetch specific DOT numbers, including ones whose add_date has left the window.
 
@@ -742,15 +762,28 @@ def main():
 
     status('window_start', cutoff=cutoff)
     window = census_window(cutoff)
-    print(f'window since {cutoff}: {len(window)} rows')
-    status('window_done', cutoff=cutoff, rows=len(window))
+    # The data date comes from the payload the run actually received, not from a second request
+    # that the source may refuse. Every run states it, so nobody has to ask what date the data
+    # carries before reading a zero.
+    data_date = max((str(r.get('add_date') or '') for r in window), default='')
+    print(f'window since {cutoff}: {len(window)} rows; newest add_date in the payload: '
+          f'{data_date or "none"}', flush=True)
+    status('window_done', cutoff=cutoff, rows=len(window), data_date=data_date or 'none')
 
     known = {str(r['dot']) for r in d1(
         f"SELECT dot FROM carriers WHERE enriched_at IS NOT NULL AND add_date >= '{cutoff}'")}
     if not window and known:
+        probe = newest_add_date()
+        if probe and probe < cutoff:
+            print(f'data date {probe} is older than the window start {cutoff}: the source has '
+                  'published no registrations inside the window, so there is nothing to enrich',
+                  flush=True)
+            status('window_empty_stale', cutoff=cutoff, data_date=probe, known=len(known))
+            return
         raise RuntimeError(
-            f'window is empty but D1 already holds {len(known)} enriched rows for it: '
-            'the source answered with nothing, which is a fetch problem, not a quiet day')
+            f'window is empty but D1 already holds {len(known)} enriched rows for it, and the '
+            f'source reports newest add_date {probe or "unreadable"}: that is a fetch problem, '
+            'not a quiet day')
 
     # the carried-over cohort goes first, before anything from the new window
     carried, missing = [], []
@@ -806,7 +839,7 @@ def main():
         print('dupe re-check failed:', repr(e)[:200])
         traceback.print_exc()
     status('done', enriched=len(todo), usage=USAGE,
-           seconds=round(time.time() - started, 1))
+           seconds=round(time.time() - started, 1), data_date=data_date or 'none')
     print('d1 usage (Cloudflare meta):', json.dumps(USAGE))
     print(f'total seconds: {round(time.time() - started, 1)}')
 
