@@ -101,3 +101,4 @@
 2026-12-27T12:39:30Z census_refused {"via": "direct", "status": 429, "wait_seconds": 30}
 2026-12-27T16:00:24Z window_start {"cutoff": "20261220"}
 2026-12-27T16:00:27Z census_refused {"via": "proxy", "status": 429, "wait_seconds": 30}
+2026-12-27T16:02:22Z census_window_served {"via": "proxy", "rows": 637}
