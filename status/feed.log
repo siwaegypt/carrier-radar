@@ -107,3 +107,4 @@
 2026-12-28T12:41:01Z window_start {"cutoff": "20261221"}
 2026-12-28T12:41:03Z census_window_served {"via": "proxy", "rows": 592}
 2026-12-28T12:41:06Z window_done {"cutoff": "20261221", "rows": 592, "data_date": "20261225"}
+2026-12-28T12:41:07Z rdap_start {"checks": 182}
