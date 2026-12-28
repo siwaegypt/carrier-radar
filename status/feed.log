@@ -112,3 +112,4 @@
 2026-12-28T12:42:02Z audit_done {"sites": 14, "seconds": 32.0}
 2026-12-28T12:42:03Z dupes_start {"carriers": 40}
 2026-12-28T12:42:04Z dupes_done {"seconds": 1.6, "pool": 7335}
+2026-12-28T12:42:09Z done {"enriched": 40, "usage": {"queries": 26, "rows_read": 79970, "rows_written": 708}, "seconds": 68.4, "data_date": "20261225"}
