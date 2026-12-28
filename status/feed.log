@@ -105,3 +105,4 @@
 2026-12-27T16:02:23Z window_done {"cutoff": "20261220", "rows": 637, "data_date": "20261223"}
 2026-12-27T16:02:26Z done {"enriched": 0, "usage": {"queries": 10, "rows_read": 65108, "rows_written": 1}, "seconds": 122.3, "data_date": "20261223"}
 2026-12-28T12:41:01Z window_start {"cutoff": "20261221"}
+2026-12-28T12:41:03Z census_window_served {"via": "proxy", "rows": 592}
