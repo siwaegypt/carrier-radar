@@ -124,3 +124,4 @@
 2026-12-30T12:35:44Z done {"enriched": 0, "usage": {"queries": 10, "rows_read": 64789, "rows_written": 1}, "seconds": 39.5, "data_date": "20261225"}
 2026-12-31T12:39:00Z window_start {"cutoff": "20261224"}
 2026-12-31T12:39:02Z census_window_served {"via": "proxy", "rows": 25}
+2026-12-31T12:39:03Z window_done {"cutoff": "20261224", "rows": 25, "data_date": "20261225"}
