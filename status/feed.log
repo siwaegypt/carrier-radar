@@ -132,3 +132,4 @@
 2027-01-01T12:38:03Z rdap_start {"checks": 4489}
 2027-01-01T12:39:17Z probes_start {"probes": 2116, "rdap_seconds": 74.1}
 2027-01-01T12:43:10Z audit_done {"sites": 243, "seconds": 232.8}
+2027-01-01T12:43:11Z dupes_start {"carriers": 895}
