@@ -129,3 +129,4 @@
 2027-01-01T12:37:58Z window_start {"cutoff": "20261225"}
 2027-01-01T12:38:00Z census_window_served {"via": "proxy", "rows": 899}
 2027-01-01T12:38:01Z window_done {"cutoff": "20261225", "rows": 899, "data_date": "20261230"}
+2027-01-01T12:38:03Z rdap_start {"checks": 4489}
