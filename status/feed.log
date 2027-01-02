@@ -136,3 +136,4 @@
 2027-01-01T12:43:13Z dupes_done {"seconds": 2.1, "pool": 8230}
 2027-01-01T12:43:48Z done {"enriched": 895, "usage": {"queries": 215, "rows_read": 88609, "rows_written": 14784}, "seconds": 350.4, "data_date": "20261230"}
 2027-01-02T12:27:41Z window_start {"cutoff": "20261226"}
+2027-01-02T12:27:43Z census_window_served {"via": "proxy", "rows": 859}
