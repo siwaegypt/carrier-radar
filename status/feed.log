@@ -138,3 +138,4 @@
 2027-01-02T12:27:41Z window_start {"cutoff": "20261226"}
 2027-01-02T12:27:43Z census_window_served {"via": "proxy", "rows": 859}
 2027-01-02T12:27:45Z window_done {"cutoff": "20261226", "rows": 859, "data_date": "20261230"}
+2027-01-02T12:27:47Z done {"enriched": 0, "usage": {"queries": 10, "rows_read": 71937, "rows_written": 1}, "seconds": 6.9, "data_date": "20261230"}
